@@ -22,19 +22,57 @@
 <main class="wrap">
 <article class="policy">
 <h1>DocSnug Privacy Policy</h1>
-<p class="date">Effective date: 19 December 2026</p>
-<p>DocSnug is an app for Android (package <code>com.docsnug.ap</code>) made by RRKJ Studios. This policy explains what the app does with information about you. The short version: <strong>DocSnug does not collect, store on any server, or share any personal data.</strong></p>
-<h2>Information we collect</h2>
-<p>None. DocSnug has no accounts, no sign-in, no analytics, no advertising and no crash reporting, and it does not upload your files or any information about you to us.</p>
-<h2>Information stored on your device</h2>
-<p>Any documents, files or settings you create or open in DocSnug are kept on your device, in the app's private storage or in the location you choose. This data stays on your device and is not accessible to us. You can delete it at any time by clearing the app's storage in Android Settings or by uninstalling the app. If Android's own device backup is turned on, Android may include this data in your personal Google backup; that backup is handled by Google under your Google account settings, not by us.</p>
-<h2>Third parties</h2>
-<p>DocSnug contains no advertising, analytics or tracking libraries, and we do not sell or share data with anyone.</p>
-<h2>Children</h2>
-<p>DocSnug does not knowingly collect personal information from anyone, including children under 13, because it does not collect personal information at all.</p>
-<h2>Changes to this policy</h2>
-<p>If a future version of DocSnug changes how data is handled (for example, by adding ads), this page will be updated before that version is released, and the effective date above will change.</p>
-<h2>Contact</h2>
+<p class="date">Effective / last updated: 24 September 2026</p>
+<p>DocSnug (package <code>com.docsnug.ap</code>, published by RRKJ Studios) is a document scanner that runs entirely on your device by default. This page explains what the app handles, what it doesn't, and what changes if you turn on the one optional cloud feature.</p>
+<h2>1. Overview</h2>
+<p>DocSnug lets you scan paper documents with your camera, crop and clean them up, run on-device text recognition (OCR), and keep them organized in a library on your phone. DocSnug has no backend server of its own, no analytics, and no advertising SDKs. By default, everything below happens entirely on your device.</p>
+<p>DocSnug has exactly one optional feature that leaves the device: <strong>Backup &amp; Sync</strong>, which, only if you turn it on, backs up your documents to a folder DocSnug creates in your own Google Drive. It is off by default, requires you to explicitly connect a Google account, and is described in section 4.</p>
+<h2>2. Information we collect</h2>
+<p>DocSnug handles only what you create by using it:</p>
+<ul>
+<li><strong>Scanned pages</strong>: the photos you capture or import of your documents.</li>
+<li><strong>Document titles, tags and folders</strong>: the organization you give your library.</li>
+<li><strong>Extracted text</strong>: the OCR output read from your scanned pages, used to make your library searchable.</li>
+<li><strong>Decoded QR codes and barcodes</strong>: if you use the barcode tool, the decoded value is kept in a small local scan history.</li>
+<li><strong>A PIN or biometric enrollment</strong>: only if you turn on the optional app lock. The PIN itself is never stored, only a salted hash of it, and biometric matching is handled entirely by your device's operating system.</li>
+</ul>
+<p>We never ask for your name, email or an account to use the core scanning and organizing features, and we don't collect location, contacts or browsing data.</p>
+<h2>3. Where your data lives by default</h2>
+<p>Everything in section 2 is written to app-private storage on your device only. Unless you explicitly turn on Backup &amp; Sync, DocSnug does not upload, sync or transmit your documents anywhere.</p>
+<h2>4. Optional: Google Drive backup</h2>
+<p>Off by default. If you open Backup &amp; Sync and tap "Connect Google Drive":</p>
+<ul>
+<li>You sign in with Google's own account picker. DocSnug requests only the <code>drive.file</code> permission scope, the narrowest one Google Drive offers: DocSnug can only see, create and manage files it creates itself, and cannot browse, read or modify any other file in your Drive.</li>
+<li>DocSnug creates one folder, "DocSnug Backups", in your Drive, and uploads each backed-up document there as a single file (your scanned pages, OCR text and organizational metadata) so it can be restored later.</li>
+<li>Your Google account email address is used only to show you which account is connected. DocSnug does not send it anywhere, since it has no server to send it to.</li>
+<li>These files live in your own Google Drive, governed by Google's Privacy Policy. RRKJ Studios never receives a copy of anything you back up: the app talks directly to Google's servers from your device, using your own Google sign-in.</li>
+<li>If you turn on "back up automatically after each scan", the upload above repeats after every new scan, still limited to that one Drive folder.</li>
+<li>Tapping Disconnect signs the account out of DocSnug. To fully revoke access, remove DocSnug at Google Account &rarr; Security &rarr; Third-party access. Deleting the "DocSnug Backups" folder in Drive deletes the backed-up files.</li>
+</ul>
+<h2>5. On-device processing</h2>
+<p>Scanning, text recognition and barcode decoding are powered by Google's ML Kit (Document Scanner, Text Recognition, Barcode Scanning), delivered through Google Play services. These are on-device APIs: per Google's ML Kit documentation, they process your images and text locally and do not send them to Google's servers.</p>
+<p>Google Play services, as the platform these features (and Google Sign-In, if you use Backup &amp; Sync) run on, may separately collect standard device and diagnostic data under <a href="https://policies.google.com/privacy">Google's own Privacy Policy</a>, independent of anything DocSnug does.</p>
+<h2>6. Permissions we request</h2>
+<ul>
+<li><strong>Camera</strong>: used only while you are actively scanning, to capture pages.</li>
+<li><strong>Internet / network state</strong>: used only to talk to Google Drive, and only after you explicitly connect an account in Backup &amp; Sync. If you never use that feature, DocSnug makes no network calls.</li>
+</ul>
+<p>DocSnug does not request location, contacts, microphone, or broad photo-library or storage access. Scanned files are kept in the app's own private storage, not your shared gallery.</p>
+<h2>7. Sharing your documents</h2>
+<p>DocSnug never shares your documents on its own. When you tap Share (as a PDF or as images), Android's share sheet opens and you choose the destination app yourself. From that point the file is handled by the app or service you picked, under its own privacy terms. The optional Drive backup only ever goes to a Drive folder you control.</p>
+<h2 id="delete">8. Deleting your account and data</h2>
+<p>DocSnug has no accounts of its own and no server, so RRKJ Studios holds no account or data about you to delete. The only data tied to you is on your device and, if you turned on Backup &amp; Sync, in your own Google Drive. To delete all of it:</p>
+<ol>
+<li><strong>Delete on-device data</strong>: delete documents inside DocSnug (this immediately and permanently removes their pages, PDF and extracted text), or uninstall DocSnug, which removes everything kept on the device.</li>
+<li><strong>Delete Drive backups</strong> (only if you used Backup &amp; Sync): open Google Drive and delete the "DocSnug Backups" folder. DocSnug does not delete Drive backups when you delete a local copy, so you keep the choice to restore later.</li>
+<li><strong>Disconnect Google</strong>: tap Disconnect in DocSnug's Backup &amp; Sync screen, and remove DocSnug's access at Google Account &rarr; Security &rarr; Third-party access.</li>
+</ol>
+<p>What is deleted: scanned pages, PDFs, extracted text, titles, tags, folders, barcode history, and the connected Google account email shown in the app. What is kept: nothing. We keep no copy, and there is no retention period. Questions about deleting your data: <a href="mailto:rrkjenterprises@gmail.com">rrkjenterprises@gmail.com</a>.</p>
+<h2>9. Children's privacy</h2>
+<p>DocSnug is not directed at children under 13, and we do not knowingly collect information from children.</p>
+<h2>10. Changes to this policy</h2>
+<p>If this policy changes, the update will be posted on this page with a new effective date above.</p>
+<h2>11. Contact</h2>
 <p>RRKJ Studios, <a href="mailto:rrkjenterprises@gmail.com">rrkjenterprises@gmail.com</a></p>
 </article>
 </main>
