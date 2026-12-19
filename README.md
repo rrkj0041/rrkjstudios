@@ -7,6 +7,7 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 | --- | --- |
 | Home | https://rrkjstudios.com/ |
 | Slinqo | https://rrkjstudios.com/slinqo/ (privacy: `/slinqo/privacy/`) |
+| Slinqo online (2D browser version) | https://rrkjstudios.com/slinqo/play/ |
 | Nut Crown 3D | https://rrkjstudios.com/nut-crown-3d/ (privacy: `/nut-crown-3d/privacy/`) |
 | DocSnug | https://rrkjstudios.com/docsnug/ (privacy: `/docsnug/privacy/`) |
 
@@ -21,3 +22,6 @@ google.com, pub-7704222141881175, DIRECT, f08c47fec0942fa0
 ```
 
 Then set `https://rrkjstudios.com` as the developer website in each app's Play listing so AdMob can find it.
+
+## SEO
+`robots.txt` and `sitemap.xml` are at the site root. Add new pages to `sitemap.xml`. For Google Search Console, add the property `rrkjstudios.com`, verify it, then submit `https://rrkjstudios.com/sitemap.xml`.
