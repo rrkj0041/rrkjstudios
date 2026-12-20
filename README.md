@@ -31,6 +31,12 @@ version has no sound. The sounds in `slinqo/playgama/audio/` are all CC0 (public
 | `win.mp3` | `jingles_PIZZI02` from Kenney Music Jingles, https://kenney.nl/assets/music-jingles |
 | `lose.mp3` | `jingles_PIZZI05` from Kenney Music Jingles |
 
+The Playgama covers are in `slinqo/playgama-covers/` (square 800×800, portrait 1080×1920, landscape 1920×1080),
+drawn from real levels (103 Heart, 92 Cat, 73 Butterfly) with the game's own generator, colours and font.
+To remake them: `node slinqo/playgama-covers/build.js slinqo/play/index.html <out dir>`, then open
+`<out dir>/cover.html?layout=square` (or `portrait`, `landscape`) in a browser window of exactly that size and
+take a screenshot, for example with headless Edge's `--window-size` and `--screenshot` options.
+
 ## Adding a new app
 Copy an app folder (for example `nut-crown-3d/`), change the text, and add a card to `index.html` and a link in every page footer.
 
