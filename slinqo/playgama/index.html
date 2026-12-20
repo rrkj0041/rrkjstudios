@@ -27,6 +27,8 @@ LAYOUT: top bar (level, hearts, count), board, zoom row, power-up row, short how
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 html,body{height:100%}
 body{overflow:hidden}
+/* Nothing of the game shows until Bridge has started and the save is loaded (Playgama startup order). */
+body:not(.ready) .wrap{visibility:hidden}
 .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;justify-content:space-between;padding:0 4px 6px}
 h1{font-size:28px;line-height:1.05;margin:0;font-weight:700;letter-spacing:.5px}
@@ -386,12 +388,12 @@ const NAME={u:'up',r:'right',d:'down',l:'left'};
 const HEART=f=>`<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${f?'#ff4d6d':'none'}" stroke="currentColor" stroke-width="2"/></svg>`;
 const STAR=f=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="${f?'#ffd43b':'none'}" stroke="#ffd43b" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 // ---- Playgama Bridge: saves, pause, ads and platform messages. PG stays null if Bridge failed to load
-// or initialize, and the game then falls back to localStorage so it still plays. ----
+// or initialize, and the game then still plays, without saving. ----
 const SAVE_KEY='slinqo-save';
 let save={level:1,best:{}},PG=null,ready=false,platformPaused=false,adOpen=false;
 const paused=()=>platformPaused||adOpen;
-const persist=()=>{const v=JSON.stringify(save);
-  if(PG)PG.storage.set([SAVE_KEY],[v]).catch(()=>{});else try{localStorage.setItem(SAVE_KEY,v)}catch(e){}};
+// Saves go only through Bridge storage (Playgama 3.2.1); if Bridge failed, the game plays without saving.
+const persist=()=>{if(PG)PG.storage.set([SAVE_KEY],[JSON.stringify(save)]).catch(()=>{})};
 // level_* messages only go out after game_ready, as the platform expects.
 const message=(id,data)=>{if(PG&&ready)try{Promise.resolve(PG.platform.sendMessage(id,data)).catch(()=>{})}catch(e){}};
 // Interstitials at natural breaks; Bridge decides how often one actually shows.
@@ -446,7 +448,8 @@ const say=t=>{$('msg').textContent=t};
 
 function start(level){
   level=Math.max(1,Math.min(MAX_LEVEL,level|0||1));
-  save.level=level;save.top=Math.max(save.top||1,level);persist();
+  // Save only when this changes something, not on every restart.
+  if(save.level!==level||(save.top||1)<level){save.level=level;save.top=Math.max(save.top||1,level);persist()}
   const cfg=config(level),lv=generate(level);
   n=lv.n;W=n*10;g=makeGrid(n,lv.pieces);hearts=maxHearts=cfg.hearts;busy=false;live={};view={};erasing=false;
   tools={hint:cfg.hints,pull:cfg.pulls,erase:cfg.erasers};shapeName=lv.name;
@@ -605,9 +608,10 @@ addEventListener('hashchange',()=>{const L=fromHash();if(L)start(L)});
 
 // ---- startup: Bridge first, then the save, then the first board, then game_ready ----
 function boot(raw){
-  // Bridge storage hands back JSON it stored already parsed; localStorage gives a string.
+  // Bridge storage may hand back the saved JSON already parsed, or as a string.
   try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(s&&s.level)save=s}catch(e){}
   renderMute();loadSounds();
+  document.body.classList.add('ready');
   start(fromHash()||save.level);
   // game_ready once the first board has been painted. Frames don't run in a hidden tab, so a timer
   // sends it anyway; whichever comes first wins.
@@ -627,8 +631,8 @@ if(window.bridge){
     PG.setGameLoadingProgress(50);
     return PG.storage.get([SAVE_KEY]);
   }).then(d=>{PG.setGameLoadingProgress(100);boot(d&&d[0])},
-    e=>{console.warn('Playgama Bridge failed, playing without it',e);PG=null;let raw=null;try{raw=localStorage.getItem(SAVE_KEY)}catch(_){}boot(raw)});
-}else{let raw=null;try{raw=localStorage.getItem(SAVE_KEY)}catch(_){}boot(raw)}
+    e=>{console.warn('Playgama Bridge failed, playing without saves',e);PG=null;boot(null)});
+}else boot(null);
 }
 </script>
 </body>
