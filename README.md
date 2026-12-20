@@ -16,7 +16,20 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 (saves through Bridge storage, pause and ad handling, `game_ready` and level messages) and
 `playgama-bridge-config.json`. It is not linked from the site and is marked `noindex`.
 When you change the game in `slinqo/play/index.html`, make the same change in `slinqo/playgama/index.html`.
-To upload, zip the two files in `slinqo/playgama/` with `index.html` at the top of the zip.
+To upload, zip everything in `slinqo/playgama/` (`index.html`, `playgama-bridge-config.json` and the `audio/`
+folder) with `index.html` at the top of the zip.
+
+The Playgama build has music, sound effects and a mute button (Playgama requires all three); the website
+version has no sound. The sounds in `slinqo/playgama/audio/` are all CC0 (public domain), converted to mp3:
+
+| File | Source |
+| --- | --- |
+| `music.mp3` | "Happy Lullaby (song17)" by cynicmusic, https://opengameart.org/content/happy-lullaby-song17 |
+| `slide.mp3` | `maximize_006` from Kenney Interface Sounds, https://kenney.nl/assets/interface-sounds |
+| `click.mp3` | `click_001` from Kenney Interface Sounds |
+| `bump.mp3` | `impactSoft_medium_001` from Kenney Impact Sounds, https://kenney.nl/assets/impact-sounds |
+| `win.mp3` | `jingles_PIZZI02` from Kenney Music Jingles, https://kenney.nl/assets/music-jingles |
+| `lose.mp3` | `jingles_PIZZI05` from Kenney Music Jingles |
 
 ## Adding a new app
 Copy an app folder (for example `nut-crown-3d/`), change the text, and add a card to `index.html` and a link in every page footer.

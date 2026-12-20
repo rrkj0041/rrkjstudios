@@ -97,6 +97,7 @@ button:focus-visible,.arw:focus-visible{outline:3px solid #fff;outline-offset:2p
       <button class="b" id="zIn" aria-label="Zoom in">+</button>
       <button class="b" id="zFit">Fit</button>
     </div>
+    <button class="b" id="muteBtn" aria-label="Mute sound" aria-pressed="false"></button>
     <button class="b" id="restartBtn">Restart</button>
     <button class="b" id="levelsBtn">Levels</button>
     <button class="b" id="helpBtn" aria-label="How to play">?</button>
@@ -395,6 +396,49 @@ const persist=()=>{const v=JSON.stringify(save);
 const message=(id,data)=>{if(PG&&ready)try{Promise.resolve(PG.platform.sendMessage(id,data)).catch(()=>{})}catch(e){}};
 // Interstitials at natural breaks; Bridge decides how often one actually shows.
 const interstitial=()=>{if(PG)try{if(PG.advertisement.isInterstitialSupported)PG.advertisement.showInterstitial()}catch(e){}};
+
+// ---- sound: mp3 files in audio/ (CC0, see README), decoded into Web Audio. Everything plays through
+// one master gain that is 0 while the player has muted the game or the platform has turned audio off;
+// the whole context is suspended while the game is paused, an ad is open or the tab is hidden. ----
+const AC=window.AudioContext||window.webkitAudioContext;
+const SFX={slide:.5,bump:.7,click:.4,win:.8,lose:.8},MUSIC_VOL=.35;
+let actx=null,master=null,musicSrc=null,platformAudio=true;
+const sounds={};
+const halted=()=>paused()||document.hidden;
+const silent=()=>save.muted||!platformAudio||halted();
+const SPK='<path d="M4 9h4l5-4v14l-5-4H4z" fill="#fbeedd"/>';
+function renderMute(){const b=$('muteBtn');b.innerHTML=`<svg viewBox="0 0 24 24">${SPK}${save.muted
+  ?'<path d="M16 9l5 6M21 9l-5 6" stroke="#ff8fab" stroke-width="2.2" stroke-linecap="round"/>'
+  :'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#63e6be" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+  b.setAttribute('aria-pressed',String(!!save.muted));b.setAttribute('aria-label',save.muted?'Turn sound on':'Mute sound')}
+function startMusic(){
+  if(musicSrc||!sounds.music||actx.state!=='running')return;
+  // Loop between the first and last audible samples so mp3 padding doesn't leave a gap.
+  const b=sounds.music,d=b.getChannelData(0);let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<1e-3)a++;while(z>a&&Math.abs(d[z])<1e-3)z--;
+  const s=actx.createBufferSource(),g=actx.createGain();g.gain.value=MUSIC_VOL;
+  s.buffer=b;s.loop=true;s.loopStart=a/b.sampleRate;s.loopEnd=z/b.sampleRate;s.connect(g);g.connect(master);s.start(0,s.loopStart);musicSrc=s}
+function applyAudio(){
+  if(!actx)return;
+  master.gain.setTargetAtTime(silent()?0:1,actx.currentTime,.02);
+  if(halted())actx.suspend().catch(()=>{});else actx.resume().then(startMusic).catch(()=>{});
+}
+function loadSounds(){
+  if(!AC||actx)return;
+  actx=new AC();master=actx.createGain();master.gain.value=silent()?0:1;master.connect(actx.destination);
+  for(const k of [...Object.keys(SFX),'music'])
+    fetch(`audio/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no)))
+      .then(buf=>{sounds[k]=buf;if(k==='music')startMusic()}).catch(()=>{});
+  // Browsers only let audio start after a tap or key press.
+  const unlock=()=>{if(!halted())actx.resume().then(startMusic).catch(()=>{})};
+  addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+  document.addEventListener('visibilitychange',applyAudio);
+}
+function sfx(k){
+  if(!actx||!sounds[k]||silent())return;
+  const s=actx.createBufferSource(),g=actx.createGain();g.gain.value=SFX[k];s.buffer=sounds[k];s.connect(g);g.connect(master);s.start();
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button.b'))sfx('click')},true);
+window.__slinqo.audio=()=>({state:actx&&actx.state,gain:master&&master.gain.value,music:!!musicSrc,loaded:Object.keys(sounds).sort(),platformAudio,muted:!!save.muted});
 let g,n,W,hearts,maxHearts,tools,busy,live,view,shapeName='',erasing=false,svg,vb;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pt=([r,c])=>[c*10+5,r*10+5];
@@ -457,6 +501,7 @@ function render(){
 }
 function remove(id){
   const p=live[id],v=view[id];
+  sfx('slide');
   clear(g,p);delete live[id];v.G.style.pointerEvents='none';v.G.removeAttribute('tabindex');v.G.classList.remove('hint');render();
   const dist=W+v.bodyLen+12;
   if(reduced())v.G.remove();else tween(Math.min(900,300+dist*2),t=>place(v,dist*t*t),()=>v.G.remove());
@@ -467,7 +512,7 @@ function tap(id){
   if(erasing){erasing=false;tools.erase--;board.classList.remove('erasing');say('');remove(id);return}
   const v=view[id],b=blocker(g,n,p);
   if(!b){remove(id);return}
-  busy=true;hearts--;render();
+  busy=true;hearts--;render();sfx('bump');
   const d=b.steps*10+2.5,hit=view[b.id];
   if(hit)hit.vis.animate([{filter:'brightness(1)'},{filter:'brightness(1.9)'},{filter:'brightness(1)'}],{duration:500});
   const fin=()=>{busy=false;place(v,0);if(hearts<=0)lose()};
@@ -475,6 +520,7 @@ function tap(id){
 }
 const freeIds=()=>Object.keys(live).filter(id=>!blocker(g,n,live[id]));
 function win(){
+  sfx('win');
   const stars=Math.round(hearts/maxHearts*3)||1;
   const prev=save.best[save.level]||0;save.best[save.level]=Math.max(prev,stars);
   const lvl=save.level;message('level_completed',{level:lvl});
@@ -496,7 +542,7 @@ function picker(){
   $('closePick').onclick=()=>over.classList.remove('on');
 }
 function lose(){
-  message('level_failed',{level:save.level});
+  message('level_failed',{level:save.level});sfx('lose');
   over.innerHTML=`<div><h2>Out of hearts</h2><p>Follow each arrow's head to the edge before you tap. Zoom in on busy spots.</p><button class="b" id="retryBtn">Try again</button></div>`;
   over.classList.add('on');$('retryBtn').onclick=()=>{interstitial();start(save.level)};$('retryBtn').focus();
 }
@@ -550,6 +596,7 @@ $('hintBtn').onclick=()=>{
 $('pullBtn').onclick=()=>{if(!tools.pull||busy||paused())return;const f=freeIds();if(!f.length)return;tools.pull--;remove(f[Math.floor(Math.random()*f.length)])};
 $('eraseBtn').onclick=()=>{if(busy)return;if(erasing){erasing=false;say('')}else if(tools.erase){erasing=true;say('Tap any arrow to erase it.')}board.classList.toggle('erasing',erasing);render()};
 $('restartBtn').onclick=()=>start(save.level);
+$('muteBtn').onclick=()=>{save.muted=!save.muted;persist();renderMute();applyAudio()};
 $('levelsBtn').onclick=picker;
 $('helpBtn').onclick=()=>{over.innerHTML=`<div class="how"><h2>How to play</h2><p>Tap an arrow and it slithers out along its own path, head first, in the direction the head points. If any other arrow sits in front of the head, it bumps and you lose a heart. Clear every arrow to win.</p><p>There are ${MAX_LEVEL} levels in six tiers, from Easy to Ultimate. Boards come in about 100 picture shapes plus generated gears, roses, stars, spirals, patterns and blobs, and grow from small to enormous. Higher tiers bring longer arrows and fewer hearts and power-ups.</p><p>Pinch, scroll or use + and − to zoom, drag to move around, and Fit to see the whole shape. <b>Hint</b> shows a free arrow, <b>Auto</b> pulls one out for you, and <b>Eraser</b> removes any arrow you tap next. Use <b>Levels</b> to jump to any level. Your progress is saved.</p><p style="text-align:center"><button class="b" id="closeHelp">Got it</button></p></div>`;over.classList.add('on');$('closeHelp').onclick=()=>over.classList.remove('on')};
 // #level-299 in the address jumps straight to that level.
@@ -560,6 +607,7 @@ addEventListener('hashchange',()=>{const L=fromHash();if(L)start(L)});
 function boot(raw){
   // Bridge storage hands back JSON it stored already parsed; localStorage gives a string.
   try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(s&&s.level)save=s}catch(e){}
+  renderMute();loadSounds();
   start(fromHash()||save.level);
   // game_ready once the first board has been painted. Frames don't run in a hidden tab, so a timer
   // sends it anyway; whichever comes first wins.
@@ -571,8 +619,11 @@ function boot(raw){
 if(window.bridge){
   bridge.initialize().then(()=>{
     PG=bridge;
-    PG.platform.on(PG.EVENT_NAME.PAUSE_STATE_CHANGED,p=>{platformPaused=!!p});
-    PG.advertisement.on(PG.EVENT_NAME.INTERSTITIAL_STATE_CHANGED,s=>{adOpen=s==='opened'});
+    PG.platform.on(PG.EVENT_NAME.PAUSE_STATE_CHANGED,p=>{platformPaused=!!p;applyAudio()});
+    PG.advertisement.on(PG.EVENT_NAME.INTERSTITIAL_STATE_CHANGED,s=>{adOpen=s==='opened';applyAudio()});
+    // The audio event doesn't fire for the starting state, so read it once here.
+    platformAudio=PG.platform.isAudioEnabled!==false;
+    PG.platform.on(PG.EVENT_NAME.AUDIO_STATE_CHANGED,on=>{platformAudio=!!on;applyAudio()});
     PG.setGameLoadingProgress(50);
     return PG.storage.get([SAVE_KEY]);
   }).then(d=>{PG.setGameLoadingProgress(100);boot(d&&d[0])},
