@@ -10,6 +10,7 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 | Slinqo online (2D browser version) | https://rrkjstudios.com/slinqo/play/ |
 | Nut Crown 3D | https://rrkjstudios.com/nut-crown-3d/ (privacy: `/nut-crown-3d/privacy/`) |
 | Fixwit (brain teaser, play online) | https://rrkjstudios.com/fixwit/ and https://rrkjstudios.com/fixwit/play/ (built from rrkj0041/fixwit with `npm run build`) |
+| Penwit (physics puzzle, play online) | https://rrkjstudios.com/penwit/ and https://rrkjstudios.com/penwit/play/ (built from rrkj0041/penwit with `npm run build`) |
 | DocSnug | https://rrkjstudios.com/docsnug/ (privacy: `/docsnug/privacy/`) |
 
 ## Adding a new app
