@@ -11,6 +11,13 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 | Nut Crown 3D | https://rrkjstudios.com/nut-crown-3d/ (privacy: `/nut-crown-3d/privacy/`) |
 | DocSnug | https://rrkjstudios.com/docsnug/ (privacy: `/docsnug/privacy/`) |
 
+## Playgama build of Slinqo
+`slinqo/playgama/` is the Playgama upload of `slinqo/play/`: the same game plus the Playgama Bridge SDK
+(saves through Bridge storage, pause and ad handling, `game_ready` and level messages) and
+`playgama-bridge-config.json`. It is not linked from the site and is marked `noindex`.
+When you change the game in `slinqo/play/index.html`, make the same change in `slinqo/playgama/index.html`.
+To upload, zip the two files in `slinqo/playgama/` with `index.html` at the top of the zip.
+
 ## Adding a new app
 Copy an app folder (for example `nut-crown-3d/`), change the text, and add a card to `index.html` and a link in every page footer.
 
