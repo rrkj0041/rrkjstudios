@@ -1,6 +1,7 @@
 // Saved progress, garage, daily reward, tasks and challenges. Same storage key and shape as the
 // earlier builds, so existing players keep their stars, coins and cars.
 import { totalCoins } from './levels.js';
+import { storage } from './storage.js';
 
 export const SAVE_KEY = 'skyhop-v1';
 export const UPGRADES = ['speed', 'grip', 'suspension', 'boost'];
@@ -31,7 +32,7 @@ let save = fresh();
 
 export function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    const s = JSON.parse(storage.get(SAVE_KEY) ?? 'null');
     save = { ...fresh(), ...s, settings: { ...fresh().settings, ...s?.settings } };
   } catch {
     save = fresh();
@@ -40,9 +41,7 @@ export function load() {
 }
 export function persist() {
   const t = JSON.stringify(save);
-  try {
-    localStorage.setItem(SAVE_KEY, t);
-  } catch { /* private mode or full storage: play on without saving */ }
+  storage.set(SAVE_KEY, t);
   hooks.onSave?.(t);
 }
 

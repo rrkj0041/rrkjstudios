@@ -272,7 +272,7 @@ export function createUI(save, game) {
     let last = performance.now();
     const run = (now) => {
       if (mine !== token || ui.screen !== 'result') return;
-      left -= Math.min(0.1, (now - last) / 1000);
+      if (!game.held?.()) left -= Math.min(0.1, (now - last) / 1000); // an ad or a hidden tab stops the clock
       last = now;
       fill.style.width = `${(1 - left / auto) * 100}%`;
       if (left <= 0) {
