@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12204a">
+<title>Buggyhop</title>
+<link rel="stylesheet" href="./src/style.css">
+<script type="module" src="./src/main.js"></script>
+</head>
+<body class="booting">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d98a00"/><circle cx="12" cy="11.4" r="10" fill="#ffc62e"/><circle cx="12" cy="11.4" r="7.4" fill="none" stroke="#e79b06" stroke-width="1.4"/><path fill="#fff3b8" d="m12 5.9 1.7 3.5 3.8.5-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.500 9.500l6.600-.9z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V7.500a5 5 0 0 1 10 0V10h.5A2.500 2.500 0 0 1 20 12.500v6a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18.500v-6A2.500 2.500 0 0 1 6.500 10zm2.500 0h5V7.500a2.500 2.500 0 0 0-5 0z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.500h4v15H6zm8 0h4v15h-4z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500v4.500h-4.500"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="m10 2-.5 2.700-1.700.7-2.300-1.500-2.100 2.100 1.500 2.300-.7 1.700L1.500 10.500v3l2.700.5.7 1.700L3.400 18l2.100 2.100 2.300-1.500 1.700.7.5 2.700h3l.5-2.700 1.700-.7 2.300 1.500 2.100-2.100-1.500-2.300.7-1.700 2.700-.5v-3l-2.700-.5-.7-1.700L19.600 6l-2.100-2.100-2.300 1.500-1.700-.7L13 2zm1.500 6.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4.500v-15L7 9z"/><path class="wave" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M15.500 9a4.200 4.200 0 0 1 0 6m2.700-8.700a8 8 0 0 1 0 11.400"/><path class="cross" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" d="m16 9.500 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" d="m14.500 5-7 7 7 7"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path fill="currentColor" d="M21 7.200a5.500 5.500 0 0 1-7.300 5.200l-7 7a2.200 2.200 0 0 1-3.100-3.100l7-7A5.500 5.500 0 0 1 17 2.500L13.800 5.700l.7 2.800 2.800.7L20.500 6q.5.600.5 1.200"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path fill="currentColor" d="M3 8h4.200A3 3 0 0 1 12 4.500 3 3 0 0 1 16.800 8H21v4h-8V8h-2v4H3zm1 6h7v7H4zm9 0h7v7h-7z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round" d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h2v1h12l-3 5 3 5H7v7H5z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round" d="M12 5 4.500 17h15z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" d="M13.500 2.500 5 13.500h5.500L9.500 21.500 19 9.500h-6z"/></symbol>
+</svg>
+
+<div id="speedlines"></div>
+
+<div id="hud">
+  <div class="hud-l">
+    <div class="chip" id="distchip"><b id="dist">0</b><span>m</span></div>
+  </div>
+  <div class="rail"><div class="rail-track"><i id="railfill"></i><span id="railmarks"></span><em id="railcar"></em></div><svg class="rail-flag"><use href="#i-flag"/></svg></div>
+  <div class="hud-r">
+    <div class="chip gold"><svg><use href="#i-coin"/></svg><b id="coins">0</b><span id="cointotal"></span></div>
+    <div class="chip lvl" id="lvl">Level 1</div>
+    <button class="round" id="restart" aria-label="Restart"><svg><use href="#i-redo"/></svg></button>
+    <button class="round" id="pausebtn" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>
+  <div id="gauge">
+    <svg viewBox="0 0 200 200">
+      <defs><linearGradient id="gs" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#36e0b0"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff4d4d"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="94" fill="rgba(11,19,46,.72)"/>
+      <path class="arc bg" d="M42.700 157.300A81 81 0 1 1 157.300 157.300" pathLength="100"/>
+      <path class="arc" id="speedarc" stroke="url(#gs)" d="M42.700 157.300A81 81 0 1 1 157.300 157.300" pathLength="100"/>
+      <path class="arc thin bg" d="M55.500 144.500A63 63 0 1 1 144.500 144.500" pathLength="100"/>
+      <path class="arc thin" id="boostarc" stroke="#35d6ff" d="M55.500 144.500A63 63 0 1 1 144.500 144.500" pathLength="100"/>
+    </svg>
+    <div class="num"><b id="spd">0</b><span>km/h</span></div>
+    <div class="boosttag"><svg><use href="#i-bolt"/></svg>Boost</div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<div class="pedal" id="left"><svg style="rotate:-90deg"><use href="#i-arrow"/></svg></div>
+<div class="pedal" id="right"><svg style="rotate:90deg"><use href="#i-arrow"/></svg></div>
+<div class="pedal" id="brake"><span>Brake</span></div>
+<div class="pedal" id="gas"><span>Gas</span></div>
+<div class="pedal" id="boost"><svg><use href="#i-bolt"/></svg></div>
+
+<section class="screen" id="home" hidden>
+  <header class="bar"><div class="spacer"></div><div class="wallet"></div><button class="round" id="settingsbtn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button></header>
+  <div class="home-main">
+    <h1 class="logo">Buggy<span>hop</span></h1>
+    <button class="btn big" id="playbtn"><svg><use href="#i-play"/></svg><span><b>Play</b><small id="playsub"></small></span></button>
+    <nav class="tiles">
+      <button class="tile" id="levelsbtn"><svg><use href="#i-grid"/></svg>Levels</button>
+      <button class="tile" id="garagebtn"><svg><use href="#i-wrench"/></svg>Garage</button>
+      <button class="tile" id="dailybtn"><svg><use href="#i-gift"/></svg>Daily<i class="dot" id="dailydot"></i></button>
+      <button class="tile" id="tasksbtn"><svg><use href="#i-check"/></svg>Tasks<i class="dot" id="tasksdot"></i></button>
+      <button class="tile" id="chbtn"><svg><use href="#i-target"/></svg>Challenges</button>
+      <button class="tile" id="roambtn"><svg><use href="#i-flag"/></svg>Free Roam</button>
+    </nav>
+  </div>
+</section>
+
+<section class="screen solid" id="levels" hidden>
+  <header class="bar"><button class="round" data-home aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Levels</h2><div class="spacer"></div><div class="wallet"></div></header>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="screen" id="garage" hidden>
+  <header class="bar"><button class="round" data-home aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Garage</h2><div class="spacer"></div><div class="wallet"></div></header>
+  <div class="garage-panel">
+    <div class="car-title"><b id="carname"></b><button class="btn small" id="carbuy"></button></div>
+    <div id="upg"></div>
+    <div id="paints"></div>
+    <div id="cars"></div>
+  </div>
+</section>
+
+<section class="screen solid" id="panel" hidden>
+  <header class="bar"><button class="round" data-home aria-label="Back"><svg><use href="#i-back"/></svg></button><h2 id="ptitle"></h2><div class="spacer"></div><div class="wallet"></div></header>
+  <div id="prows"></div>
+</section>
+
+<section class="screen modal" id="pause" hidden>
+  <div class="card">
+    <h2 id="pausetitle">Paused</h2>
+    <button class="btn wide" id="resume"><svg><use href="#i-play"/></svg>Resume</button>
+    <div class="row" id="prow"><button class="btn alt" id="presto"><svg><use href="#i-redo"/></svg>Restart</button><button class="btn alt" id="plevels"><svg><use href="#i-grid"/></svg>Levels</button></div>
+    <div class="opts">
+      <label>Sound<input type="checkbox" class="sw" id="optsound"></label>
+      <label>Music<input type="checkbox" class="sw" id="optmusic"></label>
+      <div class="opt">Graphics<div class="seg" id="optq"><button data-q="auto">Auto</button><button data-q="high">High</button><button data-q="low">Low</button></div></div>
+    </div>
+    <p class="keys">Drive with arrow keys or WASD. Space is boost, R restarts, P pauses. In the air, let go of the pedal and press it again to flip.</p>
+  </div>
+</section>
+
+<section class="screen modal" id="result" hidden>
+  <div class="card">
+    <h2 id="rtitle"></h2>
+    <div class="stars" id="rstars"></div>
+    <div class="stats" id="rstats"></div>
+    <p id="rtext"></p>
+    <div class="col" id="rbtns"></div>
+  </div>
+</section>
+
+<div id="boot"><h1 class="logo">Buggy<span>hop</span></h1><i></i></div>
+</body>
+</html>
