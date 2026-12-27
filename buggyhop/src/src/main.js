@@ -16,12 +16,19 @@ import { buildRoad, makeCoinGeometry } from './road.js';
 import * as store from './save.js';
 import { buildScenery, makeSky, makeWeather } from './scenery.js';
 import { lineY, Sim } from './sim.js';
+import { PLAYGAMA } from './storage.js';
 import { themeFor } from './themes.js';
 import { $, createUI, el, icon } from './ui.js';
 
 const { clamp, lerp } = THREE.MathUtils;
-const touch = matchMedia('(pointer:coarse)').matches;
+// The host platform first: on Playgama nothing may load or draw before the Bridge is up.
+await platform.init();
+const touch = document.body.classList.contains('touch');
 const FLIP_BONUS = 10;
+// First-time tips for levels 1 to 3, shown with "Go!".
+const TIPS = touch
+  ? ['Hold Gas to drive. The arrows steer.', 'Tap the bolt to boost before a ramp.', 'In the air, lift off Gas and press it again to flip.']
+  : ['Hold Up or W to drive. Left and Right steer.', 'Press Space to boost before a ramp.', 'In the air, let go of Up and press it again to flip.'];
 const AIR_BONUS = 2;
 
 // ---- Quality tiers ------------------------------------------------------------------------------
@@ -110,8 +117,9 @@ function setTier(n) {
 addEventListener('resize', resize);
 
 // ---- State --------------------------------------------------------------------------------------
-await platform.pullSave(store.SAVE_KEY);
+audio.init();
 const save = store.load();
+await audio.preload((k) => platform.progress(25 + k * 40));
 store.hooks.onSave = platform.pushSave;
 audio.setMusic(save.settings.music);
 await Promise.race([
@@ -342,6 +350,8 @@ const game = {
     setTier(startTier(name));
     slowFrames = 0;
   },
+  // True while the host (an ad, a hidden tab) holds the game: timers on screens wait.
+  held: () => hostPaused || document.hidden,
 };
 const ui = createUI(save, game);
 
@@ -423,7 +433,8 @@ function showFall() {
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyR' && mode !== 'menu' && !paused && ui.screen !== 'result') game.restart();
-  if (e.code === 'Escape' || e.code === 'KeyP') {
+  // Playgama leaves Esc to the browser (it exits full screen), so there only P pauses.
+  if ((e.code === 'Escape' && !PLAYGAMA) || e.code === 'KeyP') {
     if (paused) game.resume();
     else game.pause();
   }
@@ -662,7 +673,8 @@ function frame(now) {
       sim.step(dt, IDLE);
       if (countdown <= 0) {
         mode = 'play';
-        toast('Go!', '', 0.7);
+        const tip = kind.type === 'career' && !(save.stars[sim.def.id] > 0) && TIPS[sim.def.id - 1];
+        toast('Go!', tip || '', tip ? 4.5 : 0.7);
         audio.sfx.count(true);
       } else if (left < before && left <= 3) {
         toast(String(left), '', 1);
@@ -688,7 +700,10 @@ function frame(now) {
       boosting = false;
       if (overTimer > 0) {
         overTimer -= dt;
-        if (overTimer <= 0) (sim.finished ? showFinish : showFall)();
+        if (overTimer <= 0) {
+          (sim.finished ? showFinish : showFall)();
+          platform.runEnd(kind.type, sim.def.id);
+        }
       }
     }
     if (toastLeft > 0 && (toastLeft -= dt) <= 0) toast('');
@@ -729,7 +744,7 @@ function frame(now) {
   } else renderer.render(scene, camera);
   platform.firstFrame();
   document.body.classList.remove('booting');
-  if (mode === 'menu') platform.gameReady();
+  platform.gameReady();
 }
 
 // Average milliseconds to draw the current view, waiting for the GPU each time.

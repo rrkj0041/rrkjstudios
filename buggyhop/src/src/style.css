@@ -76,15 +76,14 @@ h2 { font: italic 900 30px/1 Rubik, sans-serif; }
 #gas { right: calc(18px + var(--sr)); height: 104px; background: linear-gradient(#2fc36a, #178a47); }
 #brake { right: calc(114px + var(--sr)); background: linear-gradient(#e8505b, #b32c3c); }
 #boost { right: calc(18px + var(--sr)); bottom: calc(136px + var(--sb)); background: linear-gradient(#2ec9f5, #1c7fe0); }
-@media (pointer: coarse) {
-  .pedal { display: grid; }
-  #gauge { top: calc(66px + var(--st)); left: calc(14px + var(--sl)); right: auto; bottom: auto; width: 104px; height: 104px; }
-  .num b { font-size: 29px; }
-  .num span { font-size: 10px; }
-  .num { padding-bottom: 4px; }
-  .boosttag { display: none; }
-  .keys { display: none; }
-}
+/* body.touch is set at start-up: from the Bridge's device.type on Playgama, else from (pointer: coarse). */
+.touch .pedal { display: grid; }
+.touch #gauge { top: calc(66px + var(--st)); left: calc(14px + var(--sl)); right: auto; bottom: auto; width: 104px; height: 104px; }
+.touch .num b { font-size: 29px; }
+.touch .num span { font-size: 10px; }
+.touch .num { padding-bottom: 4px; }
+.touch .boosttag, .touch .keys, .tkeys { display: none; }
+.touch .tkeys { display: block; }
 
 /* ---- Buttons ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 24px; border-radius: 18px; font-weight: 700; font-size: 18px; color: #fff; background: linear-gradient(180deg, var(--hot2), var(--hot)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 5px 0 #b52f0c; text-shadow: 0 1px 1px rgba(120, 30, 0, .5); transition: transform .09s, box-shadow .09s, filter .15s; position: relative; overflow: hidden; }

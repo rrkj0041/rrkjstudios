@@ -1,4 +1,7 @@
-// All sound is synthesised, so there is nothing to download.
+// Website: all sound is synthesised, so there is nothing to download.
+// Playgama build: recorded sounds from playgama-public/audio, since Playgama does not accept sound made in code.
+import { PLAYGAMA as RECORDED, storage } from './storage.js';
+
 const MUTE_KEY = 'skyhop-muted';
 let ctx = null;
 let master;
@@ -9,9 +12,11 @@ let muted = false;
 let hostMuted = false; // the platform (YouTube) switched audio off
 let musicOn = true;
 let beat = 0;
-try {
-  muted = localStorage.getItem(MUTE_KEY) === '1';
-} catch { /* storage blocked */ }
+// Called once the save storage is ready.
+export function init() {
+  muted = storage.get(MUTE_KEY) === '1';
+  apply();
+}
 
 export const isMuted = () => muted || hostMuted;
 const apply = () => {
@@ -19,9 +24,7 @@ const apply = () => {
 };
 export function setMuted(v) {
   muted = v;
-  try {
-    localStorage.setItem(MUTE_KEY, v ? '1' : '0');
-  } catch { /* storage blocked */ }
+  storage.set(MUTE_KEY, v ? '1' : '0');
   apply();
 }
 export function setHostAudio(on) {
@@ -30,7 +33,7 @@ export function setHostAudio(on) {
 }
 export function setMusic(on) {
   musicOn = on;
-  music?.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.08);
+  music?.gain.setTargetAtTime(on ? (RECORDED ? 0.6 : 1) : 0, ctx.currentTime, 0.08);
 }
 export function suspend(v) {
   if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {});
@@ -47,8 +50,9 @@ export function unlock() {
   master.connect(ctx.destination);
   apply();
   music = ctx.createGain();
-  music.gain.value = musicOn ? 1 : 0;
+  music.gain.value = musicOn ? (RECORDED ? 0.6 : 1) : 0;
   music.connect(master);
+  if (RECORDED) return startRecorded();
   engine = [1, 0.503].map((ratio, i) => {
     const o = ctx.createOscillator();
     o.type = i ? 'square' : 'sawtooth';
@@ -107,7 +111,7 @@ function hiss(len, vol, freq, { type = 'bandpass', out = master, at = 0, to } = 
 
 let coinStep = 0;
 let coinAt = 0;
-export const sfx = {
+const synth = {
   // Coins picked up in a row climb a scale.
   coin() {
     const now = performance.now();
@@ -141,6 +145,7 @@ export const sfx = {
 };
 
 export function engineSound(speed, gas, on, air) {
+  if (RECORDED) return recordedEngine(speed, gas, on, air);
   if (!ctx) return;
   const t = ctx.currentTime;
   const gear = speed < 9 ? speed / 9 : speed < 18 ? 0.45 + (speed - 9) / 16 : 0.55 + Math.min(1, (speed - 18) / 22);
@@ -163,3 +168,90 @@ function tick() {
   if (i % 2 === 0) hiss(0.03, 0.02, 7000, { type: 'highpass', out: music });
   beat++;
 }
+
+// ---- Recorded sounds (Playgama build) ----------------------------------------------------------
+const FILES = ['music', 'engine', 'boost', 'coin', 'land', 'flip', 'win', 'lose', 'click'];
+const raw = {};
+const buf = {};
+let engineSrc = null;
+
+// Downloads the sound files; decoding waits for the first tap, when the AudioContext may start.
+export function preload(onProgress) {
+  if (!RECORDED) return Promise.resolve();
+  let done = 0;
+  return Promise.all(FILES.map((n) => fetch(`audio/${n}.mp3`)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .catch(() => null)
+    .then((b) => {
+      raw[n] = b;
+      onProgress?.(++done / FILES.length);
+    })));
+}
+function startRecorded() {
+  for (const n of FILES) {
+    if (!raw[n]) continue;
+    const r = raw[n];
+    raw[n] = null;
+    ctx.decodeAudioData(r).then((b) => {
+      buf[n] = b;
+      if (n === 'music') loop(b, music);
+      if (n === 'engine') {
+        engineGain = ctx.createGain();
+        engineGain.gain.value = 0;
+        engineGain.connect(master);
+        engineSrc = loop(b, engineGain, 0.03); // skip the mp3 padding so the loop does not click
+      }
+    }).catch(() => {});
+  }
+}
+function loop(b, out, trim = 0) {
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.loop = true;
+  if (trim) {
+    s.loopStart = trim;
+    s.loopEnd = Math.max(0.1, b.duration - trim);
+  }
+  s.connect(out);
+  s.start(0, trim);
+  return s;
+}
+function play(n, vol = 1, rate = 1, at = 0) {
+  if (!ctx || !buf[n]) return;
+  const s = ctx.createBufferSource();
+  const g = ctx.createGain();
+  s.buffer = buf[n];
+  s.playbackRate.value = rate;
+  g.gain.value = vol * 1.6;
+  s.connect(g).connect(master);
+  s.start(ctx.currentTime + at);
+}
+function recordedEngine(speed, gas, on, air) {
+  if (!engineSrc) return;
+  const t = ctx.currentTime;
+  engineSrc.playbackRate.setTargetAtTime(0.75 + Math.min(speed, 40) / 40 * 0.9 + (air ? 0.12 : 0), t, 0.08);
+  engineGain.gain.setTargetAtTime(on ? (gas ? 0.6 : 0.25) : 0, t, 0.1);
+}
+const recorded = {
+  coin() {
+    const now = performance.now();
+    coinStep = now - coinAt < 700 ? Math.min(7, coinStep + 1) : 0;
+    coinAt = now;
+    play('coin', 0.8, 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][coinStep] / 12));
+  },
+  land: (v) => play('land', Math.min(1, 0.35 + v * 0.05)),
+  boost: () => play('boost', 0.8),
+  pad: () => play('boost', 0.9, 1.3),
+  crash: () => play('land', 1, 0.7),
+  flip: () => play('flip', 0.8),
+  checkpoint: () => {
+    play('coin', 0.8, 1);
+    play('coin', 0.8, 1.5, 0.1);
+  },
+  count: (go) => play('click', go ? 1 : 0.7, go ? 1.5 : 1),
+  click: () => play('click', 0.6),
+  star: (i) => play('coin', 0.9, [1, 1.26, 1.5][i]),
+  win: () => play('win', 0.8),
+  lose: () => play('lose', 0.8),
+};
+export const sfx = RECORDED ? recorded : synth;
