@@ -96,8 +96,10 @@ export function connect({ pause, audio }) {
       host = !!p;
       apply();
     });
+    // Only an ad on screen holds the game. 'loading' also fires for the preload at start-up and can
+    // last long, so it must not freeze play; the Bridge sends PAUSE_STATE_CHANGED for ads as well.
     pg.advertisement.on(E.INTERSTITIAL_STATE_CHANGED, (s) => {
-      ad = s === 'loading' || s === 'opened';
+      ad = s === 'opened';
       apply();
     });
     ad = pg.advertisement.interstitialState === 'opened';

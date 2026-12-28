@@ -229,7 +229,8 @@ body:not(.booting) #boot { opacity: 0; visibility: hidden; }
 }
 @media (max-width: 760px) and (orientation: portrait) {
   .rail { top: calc(62px + var(--st)); width: 74vw; }
-  #gauge { top: calc(92px + var(--st)); }
+  .touch #gauge { top: calc(92px + var(--st)); } /* below the rail; without touch it stays bottom right */
+  #toast { top: 30%; } /* clear of the gauge on touch screens */
   .home-main { align-items: center; justify-content: space-between; padding: 7vh 0 1vh; }
   #home { background: linear-gradient(180deg, rgba(12, 22, 58, .45), transparent 30%, transparent 50%, rgba(12, 22, 58, .6)); }
   .home-main .logo { order: 0; }
