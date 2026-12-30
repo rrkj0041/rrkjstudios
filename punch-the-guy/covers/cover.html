@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Punch the Guy cover</title>
+<!-- Playgama covers, drawn from the real game. Open cover.html?layout=square (or portrait, landscape) in a
+     window of exactly 800×800, 1080×1920 or 1920×1080 and take a screenshot, for example:
+     msedge --headless --window-size=1920,1080 --virtual-time-budget=9000 --screenshot=landscape.png "<url>?layout=landscape" -->
+<style>
+@font-face{font-family:"Bowlby One";src:url(../play/fonts/bowlby-one.woff2) format("woff2")}
+html,body{margin:0;height:100%;overflow:hidden;background:#120709}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+h1{position:fixed;margin:0;font:400 var(--fs)/.92 "Bowlby One",Impact,sans-serif;color:#ffd23f;-webkit-text-stroke:calc(var(--fs) * .1) #1d1012;paint-order:stroke fill;text-shadow:0 calc(var(--fs) * .08) 0 #1d1012;text-align:center;left:0;right:0;transform:rotate(-4deg);pointer-events:none}
+.square h1{--fs:96px;top:34px}
+.portrait h1{--fs:150px;top:200px}
+.landscape h1{--fs:150px;top:70px;left:70px;right:auto;text-align:left}
+</style>
+</head>
+<body>
+<iframe id="g" src="../play/"></iframe>
+<h1>Punch<br>the Guy</h1>
+<script>
+const layout = new URLSearchParams(location.search).get('layout') || 'landscape';
+document.body.className = layout;
+const f = document.getElementById('g');
+f.addEventListener('load', () => {
+  const d = f.contentDocument, w = f.contentWindow;
+  const css = d.createElement('style');
+  css.textContent = '#tools,#acts,.hud,#coach,#hint,#toast{visibility:hidden!important}';
+  d.head.appendChild(css);
+  // wait for the ring, then land a few punches so the cover shows Lumpy mid-hit
+  const go = () => {
+    const cv = d.querySelector('#game canvas');
+    if (!cv) return setTimeout(go, 200);
+    const tap = (x, y) => {
+      const r = cv.getBoundingClientRect(), k = r.width / 800, o = { clientX: r.left + x * k, clientY: r.top + y * k, bubbles: true, pointerId: 1, isPrimary: true, button: 0 };
+      cv.dispatchEvent(new w.PointerEvent('pointerdown', o)); cv.dispatchEvent(new w.MouseEvent('mousedown', o));
+      w.dispatchEvent(new w.PointerEvent('pointerup', o)); w.dispatchEvent(new w.MouseEvent('mouseup', o));
+    };
+    [0, 700, 1400].forEach(t => setTimeout(() => tap(372, 300), 800 + t));
+    setTimeout(() => tap(388, 190), 2350);
+  };
+  go();
+});
+</script>
+</body>
+</html>
