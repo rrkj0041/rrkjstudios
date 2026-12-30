@@ -12,6 +12,14 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 | Fixwit (brain teaser, play online) | https://rrkjstudios.com/fixwit/ and https://rrkjstudios.com/fixwit/play/ (built from rrkj0041/fixwit with `npm run build`) |
 | Penwit (physics puzzle, play online) | https://rrkjstudios.com/penwit/ and https://rrkjstudios.com/penwit/play/ (built from rrkj0041/penwit with `npm run build`) |
 | DocSnug | https://rrkjstudios.com/docsnug/ (privacy: `/docsnug/privacy/`) |
+| Punch the Guy (ragdoll toy, play online) | https://rrkjstudios.com/punch-the-guy/ and https://rrkjstudios.com/punch-the-guy/play/ |
+
+## Punch the Guy
+`punch-the-guy/play/` is both the website version and the Playgama upload: one plain HTML page with Phaser 3
+(`phaser.min.js`, bundled), the Playgama Bridge SDK, `playgama-bridge-config.json`, fonts and `audio/`.
+Saves go through Bridge storage only (on the website the Bridge keeps them in the browser). To upload to
+Playgama, zip everything in `punch-the-guy/play/` with `index.html` at the top of the zip. The sounds are all CC0;
+where each one comes from is in `punch-the-guy/play/licenses/sounds-CC0.txt`.
 
 ## Adding a new app
 Copy an app folder (for example `nut-crown-3d/`), change the text, and add a card to `index.html` and a link in every page footer.

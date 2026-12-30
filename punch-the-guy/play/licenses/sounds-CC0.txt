@@ -1,0 +1,27 @@
+Sounds in audio/ are all CC0 (public domain), converted to mp3.
+
+music.mp3     "Flowerbed Fields [Loop]" by Zane Little Music, https://opengameart.org/content/flowerbed-fields-loop
+
+From Kenney (www.kenney.nl), CC0:
+  Impact Sounds     https://kenney.nl/assets/impact-sounds
+    jab1-3          impactPunch_medium_000, 001, 003
+    hit1-3          impactPunch_heavy_000, 002, 004
+    slap1-2         impactSoft_heavy_000, 002
+    bell            impactBell_heavy_000
+  Interface Sounds  https://kenney.nl/assets/interface-sounds
+    squeak          pluck_002
+    whiff1-2        minimize_001, 003
+    snip            scratch_004
+    giggle1-3       glass_002, 003, 005
+    ching           confirmation_001
+    click           click_001
+    nope            error_004
+    open, close     open_001, close_001
+    drop            drop_002
+  Sci-Fi Sounds     https://kenney.nl/assets/sci-fi-sounds
+    boom            explosionCrunch_002
+    rumble          lowFrequency_explosion_001
+    zap             laserLarge_001
+    buzz            forceField_000
+  Music Jingles     https://kenney.nl/assets/music-jingles
+    round           jingles_HIT05

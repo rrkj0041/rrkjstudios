@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Punch the Guy. The same folder is the website version (rrkjstudios.com/punch-the-guy/play/) and the
+     Playgama upload: zip everything in this folder with index.html at the top of the zip. -->
+<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+<title>Punch the Guy</title>
+<meta name="description" content="Punch, bonk, zap and tickle Lumpy the stitched training dummy. Ragdoll physics, knockouts, unlockable tools, outfits and arenas.">
+<style>
+@font-face{font-family:"Bowlby One";font-weight:400;font-display:swap;src:url(fonts/bowlby-one.woff2) format("woff2")}
+@font-face{font-family:Rubik;font-weight:400 700;font-display:swap;src:url(fonts/rubik.woff2) format("woff2")}
+:root{--card:#fff4e2;--btn:#1d1012;--blue:#2b6cff;--yellow:#ffd23f;--deep:#2a0a0d;--bs:48px;--k:1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#120709;overscroll-behavior:none}
+body{color:#fff;font:16px/1.4 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;display:none;background:#120709}
+body.ready #stage{display:block}
+#stage[data-arena=yard]{background:#6fc0f2}
+#stage[data-arena=moon]{background:#03040b}
+#field{position:absolute;left:0;top:0;width:800px;height:500px;cursor:crosshair}
+#stage[data-tool=grab] #field{cursor:grab}
+#stage[data-tool=grab] #field:active{cursor:grabbing}
+#field svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#game{position:absolute;inset:0}
+#game canvas{display:block}
+.back>g,.front>g{display:none}
+#stage[data-arena=ring] [data-a=ring],#stage[data-arena=yard] [data-a=yard],#stage[data-arena=moon] [data-a=moon]{display:inline}
+
+/* HUD across the top of the ring */
+.hud{position:absolute;left:10px;right:10px;top:calc(22px * var(--k) + 4px);display:flex;justify-content:space-between;gap:6px;pointer-events:none;font-size:max(11px,calc(14px * var(--k)))}
+.hud>div{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.hud>div:last-child{justify-content:flex-end}
+.hud span.pill{background:rgba(20,9,11,.72);border-radius:999px;padding:.25em .8em;font-weight:600;display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
+.hud b{font:400 1.25em "Bowlby One",Impact,sans-serif;color:var(--yellow);line-height:1.1}
+.coin::before{content:"";width:.95em;height:.95em;border-radius:50%;background:var(--yellow);box-shadow:inset 0 0 0 .18em #c08f00;flex:none}
+#combo{opacity:0;transition:opacity .2s}
+#combo.on{opacity:1}
+.meter{width:calc(120px * var(--k));min-width:56px;height:.7em;border-radius:.35em;background:rgba(255,255,255,.2);overflow:hidden}
+.meter i{display:block;height:100%;width:100%;background:var(--yellow);transition:width .2s}
+.meter.low i{background:#ff5a4e}
+#toast{position:absolute;left:50%;bottom:calc(14px * var(--k) + 4px);transform:translateX(-50%);background:var(--card);color:var(--btn);padding:.5em .9em;border-radius:10px;font-weight:600;font-size:max(12px,calc(16px * var(--k)));opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92%;text-align:center}
+#toast.on{opacity:1}
+
+/* tool and action buttons: a bar under the ring, or two rails beside it on wide screens */
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+#tools,#acts{display:flex;gap:6px;justify-content:center}
+#stage.wide #bar{display:contents}
+#stage.wide #tools,#stage.wide #acts{position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;padding:8px}
+#stage.wide #tools{left:max(0px,env(safe-area-inset-left))}
+#stage.wide #acts{right:max(0px,env(safe-area-inset-right))}
+button{font:600 16px Rubik,system-ui,sans-serif;border:0;border-radius:12px;background:var(--card);color:var(--btn);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35);display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.ib{width:var(--bs);height:var(--bs);padding:0;border-radius:calc(var(--bs) * .26)}
+.ib svg{width:52%;height:52%}
+.ib[aria-pressed=true]{background:var(--blue);color:#fff}
+.ib .h{fill:var(--card)}
+.ib[aria-pressed=true] .h{fill:var(--blue)}
+.ib.locked{background:#e6d6bd;color:#7d685d}
+.ib.locked .h{fill:#e6d6bd}
+.ib.locked.can{background:var(--yellow);color:var(--btn)}
+.ib.locked.can .h{fill:var(--yellow)}
+.ib small{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);background:var(--btn);color:var(--yellow);font:700 max(10px,calc(var(--bs) * .22)) Rubik,sans-serif;padding:1px 5px;border-radius:6px;line-height:1.2;white-space:nowrap}
+.act{background:#3a1418;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.35)}
+#stage[data-arena=yard] .act{background:#2e5a22}
+#stage[data-arena=moon] .act{background:#2a2f45}
+#shopBtn{background:var(--yellow);color:var(--btn);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+#shopBtn i{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ff5a4e;box-shadow:0 0 0 2px #fff;display:none}
+#shopBtn.new i{display:block}
+button.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#120709;text-align:center;padding:16px;z-index:9}
+#loading h1{font:400 clamp(30px,7vw,56px)/1 "Bowlby One",Impact,sans-serif;margin:0;color:var(--yellow);text-shadow:0 4px 0 #000}
+#loading p{margin:0;font-weight:600;opacity:.9}
+#loading[hidden]{display:none}
+body:not(.ready) #loading{display:none}
+#hint{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));width:max-content;max-width:calc(100% - 24px);text-align:center;font-weight:600;font-size:14px;pointer-events:none;padding:6px 12px;border-radius:10px;background:rgba(20,9,11,.72)}
+#hint[hidden]{display:none}
+#stage.narrow .hud .opt{display:none}
+
+/* tutorial pointer */
+#coach{position:absolute;left:0;top:0;z-index:5;pointer-events:none;display:flex;align-items:center;gap:6px;transition:opacity .25s}
+#coach[hidden]{display:flex;opacity:0}
+#coach span{background:var(--yellow);color:var(--btn);font-weight:700;font-size:max(13px,calc(17px * var(--k)));padding:.45em .8em;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.35);max-width:min(300px,60vw);white-space:normal}
+#coach svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4));animation:nudge .7s ease-in-out infinite alternate}
+#coach.right{flex-direction:row}#coach.left{flex-direction:row-reverse}#coach.up{flex-direction:column}#coach.down{flex-direction:column-reverse}
+#coach.left svg{transform:rotate(180deg)}#coach.up svg{transform:rotate(90deg)}#coach.down svg{transform:rotate(-90deg)}
+@keyframes nudge{to{translate:var(--nx,0) var(--ny,0)}}
+#coach.right{--nx:-6px}#coach.left{--nx:6px}#coach.up{--ny:6px}#coach.down{--ny:-6px}
+
+/* shop */
+#shop{position:absolute;inset:0;z-index:8;background:rgba(10,4,5,.6);display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#shop[hidden]{display:none}
+.panel{width:min(100%,720px);height:min(100%,620px);background:var(--deep);border-radius:18px;box-shadow:0 0 0 4px #000,0 18px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.panel header{display:flex;align-items:center;gap:12px;padding:12px 12px 8px 18px}
+.panel h2{font:400 26px/1 "Bowlby One",Impact,sans-serif;margin:0;flex:1}
+.panel header .coin{display:inline-flex;align-items:center;gap:6px;font:400 20px "Bowlby One",Impact,sans-serif;color:var(--yellow)}
+#closeShop{width:44px;height:44px;padding:0;background:var(--card)}
+#closeShop svg{width:22px;height:22px}
+.tabs{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto;touch-action:pan-x}
+.tabs button{min-height:40px;padding:0 14px;font-size:15px;background:rgba(255,255,255,.12);color:#fff;box-shadow:none;flex:none}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--btn)}
+.pane{flex:1;overflow-y:auto;padding:4px 18px 20px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.pane[hidden]{display:none}
+.pane p{margin:0 0 8px;font-size:15px;opacity:.88}
+.pane h3{font-size:15px;font-weight:600;margin:14px 0 8px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button,.cards button,.more button{min-height:46px;padding:0 14px}
+.sw{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25);flex:none}
+.chips button[aria-pressed=true],.cards button[aria-pressed=true]{background:var(--blue);color:#fff}
+button.locked{background:#e6d6bd;color:#6e5a50}
+button.locked.can{background:var(--yellow);color:var(--btn)}
+.chips small,.cards small{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:700}
+.chips small svg,.cards small svg{width:13px;height:13px}
+.cards{display:grid;gap:10px}
+.cards button{justify-content:flex-start;min-height:66px;padding:8px 12px;text-align:left}
+.cards button>span{flex:1}
+.cards em{display:block;font-style:normal;font-size:13px;font-weight:400;opacity:.8}
+.pv{width:60px;height:44px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+.pv-ring{background:linear-gradient(#120709,#3d1418 58%,#e9e1cf 58% 82%,#c81e28 82%)}
+.pv-yard{background:radial-gradient(circle at 78% 22%,#ffe58a 0 12%,transparent 13%),linear-gradient(#7cc8f5,#dff3ff 60%,#5cbf4a 60%)}
+.pv-moon{background:radial-gradient(circle at 75% 25%,#2f7de1 0 13%,transparent 14%),linear-gradient(#04050d,#1a1d33 62%,#9a9ca8 62%)}
+#ach{list-style:none;margin:0;padding:0}
+#ach li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+#ach small{display:block;font-size:13px;opacity:.8}
+#ach b{font:400 17px "Bowlby One",Impact,sans-serif;color:var(--yellow);align-self:center}
+#ach i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(var(--yellow),var(--yellow)) 0/var(--p) 100% no-repeat,rgba(255,255,255,.2)}
+#ach li.done{opacity:.6}
+#ach li.done b::before{content:"\2713  ";font-family:Rubik,sans-serif}
+.more .credits{font-size:13px;opacity:.7;margin-top:18px}
+#wipe{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+@media(prefers-reduced-motion:reduce){#combo,#toast,.meter i,#coach{transition:none}button.nope,#coach svg{animation:none}}
+</style>
+</head>
+<body>
+<div id="loading"><h1>Punch the Guy</h1><p id="loadMsg">Warming up the ring…</p></div>
+<div id="stage" data-tool="jab" data-arena="ring">
+  <div id="hint" hidden>Turn your phone sideways for a bigger ring.</div>
+  <div id="field">
+    <svg class="back" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="wall" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="470"><stop offset="0" stop-color="#120709"/><stop offset="1" stop-color="#3d1418"/></linearGradient>
+        <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6" stop-opacity=".32"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></linearGradient>
+        <radialGradient id="pool"><stop offset="0" stop-color="#fff6e0" stop-opacity=".6"/><stop offset="1" stop-color="#fff6e0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="mat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfc3aa"/><stop offset="1" stop-color="#f4ecda"/></linearGradient>
+        <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400"><stop offset="0" stop-color="#6fc0f2"/><stop offset="1" stop-color="#e3f5ff"/></linearGradient>
+        <linearGradient id="space" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="420"><stop offset="0" stop-color="#03040b"/><stop offset="1" stop-color="#1c2038"/></linearGradient>
+        <linearGradient id="dust" gradientUnits="userSpaceOnUse" x1="0" y1="390" x2="0" y2="520"><stop offset="0" stop-color="#8a8c98"/><stop offset="1" stop-color="#c2c4cd"/></linearGradient>
+      </defs>
+      <!-- Everything outside 0..800 × 0..500 only fills the screen around the ring. -->
+      <g data-a="ring">
+        <rect x="-1600" y="-1600" width="4000" height="2070" fill="url(#wall)"/>
+        <g id="crowd"></g>
+        <polygon points="365,0 435,0 650,470 150,470" fill="url(#cone)"/>
+        <rect x="-1600" y="-6" width="4000" height="22" fill="#0b0607"/>
+        <rect x="390" y="6" width="20" height="12" rx="4" fill="#77777f"/>
+        <rect x="66" y="250" width="12" height="160" fill="#2a2a30"/>
+        <rect x="722" y="250" width="12" height="160" fill="#2a2a30"/>
+        <path d="M72 286H728" stroke="#b01e22" stroke-width="5"/>
+        <path d="M72 318H728" stroke="#d8d3c8" stroke-width="5"/>
+        <path d="M72 350H728" stroke="#2457d6" stroke-width="5"/>
+        <polygon points="40,398 760,398 800,470 0,470" fill="url(#mat)"/>
+        <ellipse cx="400" cy="440" rx="240" ry="36" fill="url(#pool)"/>
+        <ellipse cx="400" cy="434" rx="130" ry="20" fill="none" stroke="#c81e28" stroke-opacity=".35" stroke-width="4"/>
+        <rect x="-1600" y="470" width="4000" height="1630" fill="#1a0a0d"/>
+        <rect y="470" width="800" height="30" fill="#c81e28"/>
+        <rect y="475" width="800" height="4" fill="#fff" opacity=".85"/>
+      </g>
+      <g data-a="yard">
+        <rect x="-1600" y="-1600" width="4000" height="2100" fill="url(#sky)"/>
+        <circle cx="660" cy="86" r="44" fill="#ffe58a"/><circle cx="660" cy="86" r="60" fill="#ffe58a" opacity=".25"/>
+        <g fill="#fff"><ellipse cx="190" cy="120" rx="60" ry="20"/><ellipse cx="225" cy="104" rx="38" ry="24"/><ellipse cx="540" cy="70" rx="50" ry="16"/><ellipse cx="566" cy="58" rx="30" ry="18"/><ellipse cx="-260" cy="150" rx="70" ry="20"/><ellipse cx="1060" cy="110" rx="64" ry="18"/></g>
+        <path d="M-1600 320L0 330Q160 280 330 318T800 300L2400 310V420H-1600Z" fill="#a8dc8e"/>
+        <g id="fence"></g>
+        <rect x="-1600" y="400" width="4000" height="1700" fill="#5cbf4a"/>
+        <rect x="-1600" y="400" width="4000" height="12" fill="#77d260"/>
+        <ellipse cx="400" cy="452" rx="200" ry="22" fill="#4aa83a" opacity=".6"/>
+        <path d="M44 -300H112V420Q78 430 44 420Z" fill="#7a4a26"/><path d="M86 -300H112V420Q100 424 86 423Z" fill="#5f3819"/>
+        <path d="M70 6L530 0V24L70 56Z" fill="#7a4a26"/><path d="M70 40L530 16V24L70 56Z" fill="#5f3819"/>
+        <g fill="#3f9e3a"><circle cx="60" cy="10" r="90"/><circle cx="190" cy="-20" r="70"/><circle cx="560" cy="-30" r="56"/><circle cx="40" cy="-160" r="150"/><circle cx="330" cy="-110" r="120"/><circle cx="-160" cy="-60" r="130"/><circle cx="600" cy="-170" r="140"/></g>
+        <g fill="#56b84c"><circle cx="30" cy="-10" r="60"/><circle cx="150" cy="-40" r="56"/><circle cx="540" cy="-46" r="40"/><circle cx="250" cy="-150" r="80"/><circle cx="-80" cy="-150" r="90"/></g>
+      </g>
+      <g data-a="moon">
+        <rect x="-1600" y="-1600" width="4000" height="2100" fill="url(#space)"/>
+        <g id="stars"></g>
+        <circle cx="640" cy="112" r="48" fill="#2f7de1"/>
+        <g fill="#5fbf6a"><ellipse cx="625" cy="96" rx="18" ry="11"/><ellipse cx="660" cy="128" rx="14" ry="9"/></g>
+        <path d="M640 64a48 48 0 0 1 0 96a34 48 0 0 0 0-96z" fill="#03040b" opacity=".45"/>
+        <path d="M-1600 404L0 404Q400 376 800 404L2400 404V2100H-1600Z" fill="url(#dust)"/>
+        <g fill="#7f818d"><ellipse cx="140" cy="452" rx="60" ry="12"/><ellipse cx="620" cy="470" rx="80" ry="14"/><ellipse cx="420" cy="486" rx="40" ry="7"/><ellipse cx="-200" cy="470" rx="70" ry="12"/><ellipse cx="1000" cy="450" rx="60" ry="10"/></g>
+        <g fill="#d3d5dc"><ellipse cx="140" cy="448" rx="60" ry="3"/><ellipse cx="620" cy="465" rx="80" ry="4"/></g>
+        <path d="M640 404a74 74 0 0 1 148 0Z" fill="#c9ccd6"/><circle cx="714" cy="372" r="14" fill="#7fb8ff"/><rect x="650" y="398" width="128" height="8" fill="#9aa0b2"/>
+        <path d="M92 412V318" stroke="#d3d5dc" stroke-width="4"/><path d="M94 320h46l-10 13 10 13H94Z" fill="#ff5a4e"/>
+        <rect x="-1600" y="-6" width="4000" height="24" fill="#4a4f60"/>
+        <g id="truss" stroke="#6b7186" stroke-width="2"></g>
+        <rect x="390" y="10" width="20" height="10" rx="3" fill="#9aa0b2"/>
+      </g>
+    </svg>
+    <div id="game"></div>
+    <svg class="front" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <g data-a="ring">
+        <rect x="8" y="330" width="16" height="230" fill="#26262c"/>
+        <rect x="776" y="330" width="16" height="230" fill="#26262c"/>
+        <rect x="2" y="392" width="28" height="80" rx="9" fill="#2b6cff"/>
+        <rect x="770" y="392" width="28" height="80" rx="9" fill="#d62828"/>
+        <path d="M24 406H776" stroke="#d62828" stroke-width="7"/><path d="M24 404H776" stroke="#ff7a6e" stroke-width="2"/>
+        <path d="M24 433H776" stroke="#efeae0" stroke-width="7"/><path d="M24 431H776" stroke="#fff" stroke-width="2"/>
+        <path d="M24 460H776" stroke="#2b6cff" stroke-width="7"/><path d="M24 458H776" stroke="#7ea4ff" stroke-width="2"/>
+      </g>
+      <g data-a="yard"><g id="tufts" fill="#3f9e3a"></g><g fill="#fff"><circle cx="120" cy="478" r="5"/><circle cx="690" cy="486" r="5"/><circle cx="560" cy="492" r="4"/></g><g fill="#ffd23f"><circle cx="120" cy="478" r="2"/><circle cx="690" cy="486" r="2"/><circle cx="560" cy="492" r="1.6"/></g></g>
+      <g data-a="moon"><g fill="#6d6f7b"><ellipse cx="60" cy="492" rx="44" ry="18"/><ellipse cx="760" cy="488" rx="36" ry="20"/></g><g fill="#a5a7b2"><ellipse cx="52" cy="484" rx="28" ry="8"/><ellipse cx="752" cy="480" rx="22" ry="8"/></g></g>
+    </svg>
+    <div class="hud" aria-live="polite">
+      <div>
+        <span class="pill coin"><b id="coins">0</b></span>
+        <span class="pill opt">Hits <b id="hits">0</b></span>
+        <span class="pill">Best combo <b id="best">0</b></span>
+        <span class="pill" id="combo">Combo <b id="comboN">×2</b></span>
+      </div>
+      <div>
+        <span class="pill"><span id="round">Round 1</span><span class="meter" id="meter" role="meter" aria-label="Lumpy's stuffing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hp"></i></span></span>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
+  <div id="bar">
+    <div id="tools" role="group" aria-label="Tool"></div>
+    <div id="acts">
+      <button class="ib" id="shopBtn" aria-label="Shop" title="Shop: outfits, arenas, challenges"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 8h13l1.2 13H4.3z"/><path d="M8.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><i></i></button>
+      <button class="ib act" id="cut" aria-label="Cut the rope" title="Cut the rope (C)"></button>
+      <button class="ib act" id="reset" aria-label="Reset Lumpy" title="Reset Lumpy (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.5v5h5"/></svg></button>
+      <button class="ib act" id="sound" aria-label="Mute sound" aria-pressed="false"></button>
+    </div>
+  </div>
+  <div id="coach" hidden><svg viewBox="0 0 24 24"><path d="M2 12l9-8v5h11v6H11v5z" fill="#ffd23f" stroke="#1d1012" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span></div>
+  <div id="shop" role="dialog" aria-modal="true" aria-labelledby="shopT" hidden>
+    <div class="panel">
+      <header><h2 id="shopT">Shop</h2><span class="coin"><b id="coins2">0</b></span>
+        <button id="closeShop" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="wear" aria-selected="true">Wardrobe</button>
+        <button role="tab" data-tab="arena" aria-selected="false">Arenas</button>
+        <button role="tab" data-tab="goals" aria-selected="false">Challenges</button>
+        <button role="tab" data-tab="more" aria-selected="false">How to play</button>
+      </div>
+      <div class="pane" data-pane="wear">
+        <p>Dress Lumpy up. Hats fly off when he gets knocked out.</p>
+        <h3>Kit colour</h3><div class="chips" id="kits"></div>
+        <h3>On his head</h3><div class="chips" id="hats"></div>
+      </div>
+      <div class="pane" data-pane="arena" hidden><p>Same Lumpy, new place to hang him.</p><div class="cards" id="arenas"></div></div>
+      <div class="pane" data-pane="goals" hidden><p>Finish one and the coins land straight in your pocket.</p><ul id="ach"></ul></div>
+      <div class="pane more" data-pane="more" hidden>
+        <p><b>Punch the Guy.</b> Hit Lumpy until his stuffing meter is empty to win a K.O. Every round he has more stuffing.</p>
+        <p>Every hit earns coins. Spend them on bigger tools (tap a locked tool to buy it), and on outfits and arenas here in the shop.</p>
+        <p>Tickle makes him laugh, Grab lets you drag him around, the scissors cut his rope and the arrow puts him back.</p>
+        <h3>Saved progress</h3>
+        <p>Your coins, unlocks and challenges are saved automatically.</p>
+        <button id="wipe">Clear saved progress</button>
+        <p class="credits">Made with Phaser 3 (MIT licence). Fonts: Bowlby One and Rubik (SIL Open Font License). Sound effects by Kenney, CC0. Music: “Flowerbed Fields” by Zane Little Music, CC0.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const W = 800, H = 500, FLOOR = 452, S = 1.3, ANCHOR = { x: 400, y: 12 }, SAVE_KEY = 'ptg';
+const LOCK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h-3V7a2 2 0 0 0-4 0v3z"/><rect x="4" y="10" width="16" height="12" rx="3"/></svg>';
+const TOOLS = [
+  { id: 'jab', name: 'Jab', cost: 0, power: 9, dmg: 4, coin: 1, words: ['POP!', 'BAP!', 'JAB!', 'BIFF!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13" cy="10" r="7"/><circle cx="6.5" cy="11" r="3"/><rect x="8" y="15" width="10" height="6" rx="2"/></svg>' },
+  { id: 'tickle', name: 'Tickle', cost: 0, power: 3, dmg: 0, coin: 0,
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 2C13 3 7 8 6 16l-3 5 2 1 3-5c8-1 12-7 13-15z"/></svg>' },
+  { id: 'chicken', name: 'Rubber chicken', cost: 40, power: 12, dmg: 6, coin: 2, area: 45, words: ['SQUAWK!', 'BWAK!', 'SLAP!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="4"/><path d="M13 5l5 1.5-5 1.5z"/><rect x="6.5" y="8" width="5" height="12" rx="2.5"/><rect x="7" y="19" width="1.6" height="4"/><rect x="9.6" y="19" width="1.6" height="4"/></svg>' },
+  { id: 'hay', name: 'Haymaker', cost: 20, power: 17, dmg: 9, coin: 2, shake: 5, words: ['POW!', 'WHAM!', 'BOOM!', 'KAPOW!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="15" cy="10" r="7"/><rect x="10" y="15" width="10" height="6" rx="2"/><rect x="1" y="6" width="6" height="2" rx="1"/><rect x="0" y="11" width="7" height="2" rx="1"/><rect x="1" y="16" width="6" height="2" rx="1"/></svg>' },
+  { id: 'mallet', name: 'Mallet', cost: 60, power: 24, dmg: 14, coin: 3, shake: 10, area: 70, words: ['BONK!', 'THWACK!', 'CRUNCH!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="9" rx="2"/><rect x="10.5" y="11" width="3" height="11" rx="1"/></svg>' },
+  { id: 'ball', name: 'Bowling ball', cost: 120, coin: 3, words: ['STRIKE!', 'BOWLED!', 'CLONK!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><circle class="h" cx="10" cy="7" r="1.6"/><circle class="h" cx="14.5" cy="7.5" r="1.6"/><circle class="h" cx="12.5" cy="11.5" r="1.6"/></svg>' },
+  { id: 'bomb', name: 'Bomb', cost: 250, dmg: 28, coin: 5, shake: 16, words: ['KABOOM!', 'BLAMMO!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="14" r="8"/><rect x="9" y="4" width="5" height="4" rx="1"/><path d="M13 5q2-3 5-2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="19.5" cy="3" r="2"/></svg>' },
+  { id: 'zap', name: 'Lightning', cost: 350, dmg: 22, coin: 6, shake: 12, words: ['ZAP!', 'BZZZT!', 'KRAKOOM!'],
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 1L4 14h6l-2 9 12-14h-7z"/></svg>' },
+  { id: 'grab', name: 'Grab', cost: 0,
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="11" width="13" height="11" rx="4"/><rect x="6" y="4" width="3" height="10" rx="1.5"/><rect x="10" y="2" width="3" height="11" rx="1.5"/><rect x="14" y="3" width="3" height="10" rx="1.5"/><rect x="2" y="11" width="6" height="3" rx="1.5" transform="rotate(35 5 12)"/></svg>' }
+];
+const KITS = [
+  { id: 'blue', name: 'Blue', color: 0x2b6cff, stripe: 0xd62828, cost: 0 },
+  { id: 'red', name: 'Red', color: 0xd62828, stripe: 0xffffff, cost: 30 },
+  { id: 'pink', name: 'Pink', color: 0xff5fa2, stripe: 0xffffff, cost: 50 },
+  { id: 'black', name: 'Black', color: 0x23232b, stripe: 0xffd23f, cost: 60 },
+  { id: 'gold', name: 'Gold', color: 0xf2b705, stripe: 0x23232b, cost: 80 }
+];
+const HATS = [
+  { id: 'none', name: 'Nothing', cost: 0 },
+  { id: 'shades', name: 'Shades', cost: 40, off: -3, w: 60, h: 18 },
+  { id: 'stache', name: 'Mustache', cost: 40, off: 8, w: 40, h: 14 },
+  { id: 'party', name: 'Party hat', cost: 60, off: -48, w: 40, h: 44, fly: true },
+  { id: 'top', name: 'Top hat', cost: 100, off: -46, w: 56, h: 46, fly: true },
+  { id: 'crown', name: 'Crown', cost: 200, off: -40, w: 46, h: 30, fly: true }
+];
+const ARENAS = [
+  { id: 'ring', name: 'Boxing ring', cost: 0, g: 1, note: 'Under the big lights' },
+  { id: 'yard', name: 'Backyard', cost: 80, g: 1, note: 'Hanging from the old oak' },
+  { id: 'moon', name: 'Moon base', cost: 200, g: 0.18, note: 'Low gravity: he floats when you hit him' }
+];
+const by = a => Object.fromEntries(a.map(x => [x.id, x]));
+const T = by(TOOLS), KIT = by(KITS), HAT = by(HATS), ARENA = by(ARENAS);
+const FREE = TOOLS.filter(t => !t.cost).map(t => t.id);
+const LINES = {
+  idle: ['Is that all you’ve got?', 'I’ve been hit harder by a pillow.', 'Come on, champ!', 'Yawn…', 'My grandma punches harder.', 'Still standing!'],
+  ouch: ['Ow!', 'Hey!', 'Rude!', 'Ouch!', 'Not cool!'],
+  face: ['Not the face!', 'My good side!'],
+  low: ['Okay, okay, truce?', 'I need a break…', 'Losing stuffing here!'],
+  giggle: ['Hee hee!', 'Stop it!', 'That tickles!', 'Ha ha ha!'],
+  back: ['Round two? Bring it.', 'I’m back, baby!', 'Fresh stuffing!', 'That all you got?'],
+  chicken: ['Was that a chicken?!', 'Fowl play!'],
+  zap: ['My hair! Wait…', 'Bzzzt… ow.'],
+  dressed: ['Looking sharp!', 'Do I look good?', 'Fancy!'],
+  moon: ['One small punch…', 'I feel so light!'],
+  yard: ['Watch the flowers!', 'Nice day for it.']
+};
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const stage = $('stage'), field = $('field');
+let tool = 'jab', combo = 0, lastHit = 0, scene = null, game = null;
+const fresh = () => ({ hits: 0, best: 0, coins: 0, owned: FREE.slice(), items: [], kit: 'blue', hat: 'none', arena: 'ring', round: 1, muted: false, tut: 0, stats: { total: 0, kos: 0, laughs: 0, slams: 0, dressed: 0, moonKos: 0 }, done: [] });
+let st = fresh();
+
+const ACH = [
+  { id: 'h50', name: 'Land 50 hits', val: () => st.stats.total, goal: 50, reward: 20 },
+  { id: 'lol', name: 'Make Lumpy laugh 10 times', val: () => st.stats.laughs, goal: 10, reward: 15 },
+  { id: 'ko1', name: 'Win your first K.O.', val: () => st.stats.kos, goal: 1, reward: 25 },
+  { id: 'dress', name: 'Buy him something to wear', val: () => st.stats.dressed, goal: 1, reward: 10 },
+  { id: 'slam', name: 'Slam him into the floor or walls 5 times', val: () => st.stats.slams, goal: 5, reward: 20 },
+  { id: 'c10', name: 'Reach a 10-hit combo', val: () => st.best, goal: 10, reward: 30 },
+  { id: 'r5', name: 'Reach round 5', val: () => st.round, goal: 5, reward: 60 },
+  { id: 'moon', name: 'Win a K.O. on the Moon', val: () => st.stats.moonKos, goal: 1, reward: 50 },
+  { id: 'h500', name: 'Land 500 hits', val: () => st.stats.total, goal: 500, reward: 100 }
+];
+
+/* ---------- Playgama Bridge ---------- */
+// PG is the Bridge once it has initialized; null if it is missing or failed (the game still plays, without saves).
+let PG = null, ready = false, platformPaused = false, adOpen = false, platformAudio = true, dirty = false;
+const progress = p => { if (PG) try { PG.setGameLoadingProgress(p) } catch (e) {} };
+const message = (id, data) => { if (PG && ready) try { Promise.resolve(PG.platform.sendMessage(id, data)).catch(() => {}) } catch (e) {} };
+// Interstitials at a natural break (between rounds); the Bridge decides how often one actually shows.
+const interstitial = () => { if (PG) try { if (PG.advertisement.isInterstitialSupported) PG.advertisement.showInterstitial() } catch (e) {} };
+
+// Saves go only through Bridge storage, all in one key, and only when progress means something:
+// a K.O., a purchase, a challenge, a setting, the tutorial, or the page being hidden or paused.
+function persist() {
+  dirty = false;
+  if (!PG) return;
+  const { hits, ...keep } = st;
+  try { Promise.resolve(PG.storage.set([SAVE_KEY], [JSON.stringify(keep)])).catch(() => {}) } catch (e) {}
+}
+const markDirty = () => { dirty = true; };
+const flush = () => { if (dirty) persist(); };
+
+function load(d) {
+  if (!d || typeof d !== 'object') return;
+  const num = v => Number.isFinite(v) && v >= 0;
+  for (const k of ['best', 'coins', 'round', 'tut']) if (num(d[k])) st[k] = Math.floor(d[k]);
+  if (Array.isArray(d.owned)) st.owned = [...new Set(FREE.concat(d.owned.filter(id => T[id])))];
+  if (Array.isArray(d.items)) st.items = [...new Set(d.items.filter(s => typeof s === 'string'))];
+  if (Array.isArray(d.done)) st.done = [...new Set(d.done.filter(id => ACH.some(a => a.id === id)))];
+  if (d.stats && typeof d.stats === 'object') for (const k in st.stats) if (num(d.stats[k])) st.stats[k] = Math.floor(d.stats[k]);
+  if (KIT[d.kit] && owns('kit', KIT[d.kit])) st.kit = d.kit;
+  if (HAT[d.hat] && owns('hat', HAT[d.hat])) st.hat = d.hat;
+  if (ARENA[d.arena] && owns('arena', ARENA[d.arena])) st.arena = d.arena;
+  st.muted = d.muted === true;
+  st.round = Math.max(1, st.round);
+}
+const maxHp = () => 100 + 40 * (st.round - 1);
+function owns(kind, it) { return !it.cost || st.items.includes(kind + ':' + it.id); }
+
+/* ---------- sound: mp3 files in audio/ (CC0, see licenses/README), played through Web Audio ----------
+   Everything goes through one master gain, which is 0 while the player has muted the game or the platform
+   has turned audio off. The whole context is suspended while the game is paused, an ad is open or the
+   page is hidden. */
+const AC = window.AudioContext || window.webkitAudioContext;
+const SND = { jab: ['jab1', 'jab2', 'jab3'], hit: ['hit1', 'hit2', 'hit3'], slap: ['slap1', 'slap2'], squeak: ['squeak'], whiff: ['whiff1', 'whiff2'],
+  snip: ['snip'], boom: ['boom'], rumble: ['rumble'], zap: ['zap'], buzz: ['buzz'], bell: ['bell'], giggle: ['giggle1', 'giggle2', 'giggle3'],
+  ching: ['ching'], click: ['click'], nope: ['nope'], open: ['open'], close: ['close'], drop: ['drop'], round: ['round'] };
+const MUSIC_VOL = 0.32;
+let actx = null, master = null, musicSrc = null;
+const buf = {};
+const halted = () => platformPaused || adOpen || document.hidden;
+const silent = () => st.muted || !platformAudio;
+function play(k, o) {
+  o = o || {};
+  if (!actx || silent() || halted() || actx.state !== 'running') return;
+  const b = buf[pick(SND[k])]; if (!b) return;
+  const s = actx.createBufferSource(), g = actx.createGain();
+  s.buffer = b; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.vary == null ? 0.08 : o.vary));
+  g.gain.value = o.vol == null ? 1 : o.vol;
+  s.connect(g); g.connect(master); s.start(actx.currentTime + (o.when || 0));
+}
+const SFX = {
+  thump: p => p < 12 ? play('jab', { vol: 0.85 }) : play('hit', { vol: 0.95, rate: p > 22 ? 0.85 : 1 }),
+  squeak: () => { play('slap', { vol: 0.9 }); play('squeak', { rate: 1.5, vol: 0.8, when: 0.03 }); },
+  whiff: () => play('whiff', { vol: 0.5, rate: 1.3 }),
+  snip: () => play('snip', { vol: 0.8 }),
+  drop: () => play('drop', { vol: 0.7 }),
+  boom: () => { play('boom'); play('rumble', { vol: 0.9 }); },
+  zap: () => { play('zap', { vol: 0.8 }); play('buzz', { vol: 0.55 }); },
+  bell: () => { play('bell', { vary: 0 }); play('bell', { vary: 0, when: 0.38 }); },
+  giggle: () => { for (let i = 0; i < 4; i++) play('giggle', { rate: 1.1 + i * 0.12, vol: 0.6, when: i * 0.09 }); },
+  ching: () => play('ching', { vol: 0.8 }),
+  round: () => play('round', { vol: 0.8, vary: 0 }),
+  click: () => play('click', { vol: 0.6 }),
+  nope: () => play('nope', { vol: 0.7 }),
+  open: () => play('open', { vol: 0.7 }),
+  close: () => play('close', { vol: 0.7 })
+};
+function startMusic() {
+  if (musicSrc || !buf.music || !actx || actx.state !== 'running') return;
+  // Loop between the first and last audible samples so mp3 padding doesn't leave a gap.
+  const b = buf.music, d = b.getChannelData(0); let a = 0, z = d.length - 1;
+  while (a < z && Math.abs(d[a]) < 1e-3) a++; while (z > a && Math.abs(d[z]) < 1e-3) z--;
+  const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = MUSIC_VOL;
+  s.buffer = b; s.loop = true; s.loopStart = a / b.sampleRate; s.loopEnd = z / b.sampleRate;
+  s.connect(g); g.connect(master); s.start(0, s.loopStart); musicSrc = s;
+}
+function applyAudio() {
+  if (!actx) return;
+  master.gain.setTargetAtTime(silent() ? 0 : 1, actx.currentTime, 0.02);
+  if (halted()) actx.suspend().catch(() => {}); else actx.resume().then(startMusic).catch(() => {});
+}
+const fetchSound = k => fetch(`audio/${k}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(x => { buf[k] = x; }).catch(() => {});
+// Resolves once the sound effects are decoded; the music keeps loading in the background.
+function loadSounds() {
+  if (!AC) return Promise.resolve();
+  try { actx = new AC(); } catch (e) { return Promise.resolve(); }
+  master = actx.createGain(); master.gain.value = silent() ? 0 : 1; master.connect(actx.destination);
+  fetchSound('music').then(startMusic);
+  // Browsers only let audio start after a tap or key press.
+  const unlock = () => { if (!halted()) actx.resume().then(startMusic).catch(() => {}); };
+  addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
+  return Promise.all([...new Set(Object.values(SND).flat())].map(fetchSound));
+}
+// Pause play while the platform asks for it or an interstitial is open (only 'opened' counts: the
+// start-up preload can sit in 'loading').
+function applyPause() {
+  const p = platformPaused || adOpen;
+  if (scene) { if (p && !scene.sys.isPaused()) scene.scene.pause(); else if (!p && scene.sys.isPaused()) scene.scene.resume(); }
+  applyAudio();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); applyAudio(); });
+addEventListener('pagehide', flush);
+
+/* ---------- textures drawn in code ---------- */
+const C = { skin: 0xe3b37a, shade: 0xc48c50, light: 0xf6d9a8, stitch: 0x6b4423, ink: 0x22140f, red: 0xd62828, redL: 0xff7a6e, white: 0xffffff, yellow: 0xffd23f };
+const D = { hr: 26 * S, tw: 44 * S, th: 80 * S, uaw: 14 * S, uah: 40 * S, law: 12 * S, lah: 38 * S, ulw: 18 * S, ulh: 46 * S, llw: 16 * S, llh: 46 * S };
+const KITTED = new Set(['h0', 'h1', 'h2', 'h3', 'torso', 'uleg']);
+
+function limb(g, x, y, w, h) {
+  g.fillStyle(C.ink); g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, w / 2 + 2);
+  g.fillStyle(C.skin); g.fillRoundedRect(x, y, w, h, w / 2);
+  g.fillStyle(C.shade); g.fillRoundedRect(x + w * 0.58, y + 2, w * 0.38, h - 4, w * 0.19);
+  g.fillStyle(C.light, 0.8); g.fillRoundedRect(x + w * 0.16, y + 5, w * 0.16, h * 0.45, w * 0.08);
+}
+
+// the parts that wear the kit colour: four faces, torso, upper legs
+function makeKit(sc, kit) {
+  const g = sc.make.graphics({ x: 0, y: 0, add: false }), K = kit.color, sfx = '-' + kit.id;
+  const done = (k, w, h) => { g.generateTexture(k + sfx, Math.ceil(w), Math.ceil(h)); g.clear(); };
+  const r = D.hr, hs = 2 * r + 30, c = hs / 2;
+  const headBase = () => {
+    g.fillStyle(C.ink); g.fillCircle(c, c, r + 2);
+    g.fillStyle(C.shade); g.fillCircle(c, c, r);
+    g.fillStyle(C.skin); g.fillCircle(c - 3, c - 3, r - 4);
+    g.fillStyle(C.light, 0.85); g.fillEllipse(c - r * 0.42, c - r * 0.18, r * 0.42, r * 0.26);
+    const y1 = c - r * 0.72, y2 = c - r * 0.44;
+    g.fillStyle(K);
+    g.fillPoints([{ x: c - r * 0.69, y: y1 }, { x: c + r * 0.69, y: y1 }, { x: c + r * 0.9, y: y2 }, { x: c - r * 0.9, y: y2 }], true);
+    g.fillTriangle(c + r * 0.82, c - r * 0.6, c + r + 13, c - r * 0.28, c + r + 4, c - r * 0.08);
+    g.fillTriangle(c + r * 0.82, c - r * 0.6, c + r + 12, c - r * 0.9, c + r + 14, c - r * 0.58);
+    g.fillStyle(C.white, 0.35); g.fillRect(c - r * 0.6, y1 + 2, r * 1.2, 2);
+    g.fillStyle(0xe8836b, 0.45); g.fillCircle(c - r * 0.55, c + r * 0.3, r * 0.15); g.fillCircle(c + r * 0.55, c + r * 0.3, r * 0.15);
+  };
+  const ex = r * 0.36, ey = c - r * 0.08;
+  headBase();
+  [-1, 1].forEach(s => {
+    g.fillStyle(C.ink); g.fillCircle(c + s * ex, ey, r * 0.17);
+    g.fillStyle(C.light); g.fillCircle(c + s * ex - 2, ey - 2, 1.6); g.fillCircle(c + s * ex + 2, ey + 2, 1.6);
+  });
+  g.lineStyle(3, C.stitch); g.beginPath(); g.arc(c, c + r * 0.05, r * 0.45, 0.22 * Math.PI, 0.78 * Math.PI); g.strokePath();
+  g.lineStyle(2, C.stitch);
+  for (let i = 0; i < 5; i++) { const a = (0.28 + i * 0.11) * Math.PI, x = c + Math.cos(a) * r * 0.45, y = c + r * 0.05 + Math.sin(a) * r * 0.45; g.lineBetween(x, y - 4, x, y + 4); }
+  done('h0', hs, hs);
+  headBase();
+  g.lineStyle(3.5, C.ink);
+  [-1, 1].forEach(s => { const x = c + s * ex; g.lineBetween(x - s * 6, ey - 6, x + s * 4, ey); g.lineBetween(x + s * 4, ey, x - s * 6, ey + 6); });
+  g.fillStyle(0x7a1c1c); g.fillEllipse(c, c + r * 0.45, r * 0.5, r * 0.4);
+  g.fillStyle(C.white); g.fillRect(c - r * 0.16, c + r * 0.29, r * 0.32, r * 0.1);
+  done('h1', hs, hs);
+  headBase();
+  g.lineStyle(3.5, C.ink);
+  [-1, 1].forEach(s => { const x = c + s * ex; g.lineBetween(x - 5, ey - 5, x + 5, ey + 5); g.lineBetween(x + 5, ey - 5, x - 5, ey + 5); });
+  g.lineStyle(3, C.stitch); g.beginPath(); g.moveTo(c - r * 0.4, c + r * 0.42);
+  for (let i = 1; i <= 8; i++) g.lineTo(c - r * 0.4 + i * r * 0.1, c + r * 0.42 + (i % 2 ? -4 : 4));
+  g.strokePath();
+  g.fillStyle(0xe05a6a); g.fillEllipse(c + r * 0.12, c + r * 0.55, r * 0.2, r * 0.22);
+  done('h2', hs, hs);
+  headBase();
+  g.lineStyle(3.5, C.ink);
+  [-1, 1].forEach(s => { g.beginPath(); g.arc(c + s * ex, ey + 4, 6, 1.15 * Math.PI, 1.85 * Math.PI); g.strokePath(); });
+  g.fillStyle(0x7a1c1c); g.slice(c, c + r * 0.18, r * 0.42, 0, Math.PI, false); g.fillPath();
+  g.fillStyle(0xe05a6a); g.fillEllipse(c, c + r * 0.44, r * 0.36, r * 0.16);
+  g.fillStyle(C.white); g.fillRect(c - r * 0.34, c + r * 0.18, r * 0.68, r * 0.08);
+  done('h3', hs, hs);
+
+  const tw = D.tw, th = D.th, p = 6;
+  g.fillStyle(C.ink); g.fillRoundedRect(p - 2, p - 2, tw + 4, th + 4, 15);
+  g.fillStyle(C.skin); g.fillRoundedRect(p, p, tw, th, 13);
+  g.fillStyle(C.shade); g.fillRoundedRect(p + tw * 0.64, p, tw * 0.36, th, { tl: 0, tr: 13, bl: 0, br: 13 });
+  g.fillStyle(C.light, 0.8); g.fillRoundedRect(p + 5, p + 10, 5, th * 0.45, 2);
+  g.lineStyle(2, C.stitch); for (let y = p + 8; y < p + th * 0.6; y += 9) g.lineBetween(p + tw / 2 - 4, y, p + tw / 2 + 4, y);
+  const ty = p + th * 0.32;
+  g.fillStyle(C.red); g.fillCircle(p + tw / 2, ty, 12); g.fillStyle(C.white); g.fillCircle(p + tw / 2, ty, 8); g.fillStyle(C.red); g.fillCircle(p + tw / 2, ty, 4);
+  g.fillStyle(K); g.fillRoundedRect(p, p + th * 0.68, tw, th * 0.32, { tl: 0, tr: 0, bl: 13, br: 13 });
+  g.fillStyle(C.white); g.fillRect(p, p + th * 0.68, tw, 5);
+  g.fillStyle(kit.stripe); g.fillRect(p + 3, p + th * 0.68 + 5, 5, th * 0.32 - 10); g.fillRect(p + tw - 8, p + th * 0.68 + 5, 5, th * 0.32 - 10);
+  done('torso', tw + 2 * p, th + 2 * p);
+
+  limb(g, 4, 4, D.ulw, D.ulh);
+  g.fillStyle(K); g.fillRoundedRect(4, 4, D.ulw, D.ulh * 0.42, { tl: D.ulw / 2, tr: D.ulw / 2, bl: 0, br: 0 });
+  g.fillStyle(C.white); g.fillRect(4, 4 + D.ulh * 0.42 - 3, D.ulw, 3);
+  done('uleg', D.ulw + 8, D.ulh + 8);
+  g.destroy();
+}
+
+function makeShared(sc) {
+  const g = sc.make.graphics({ x: 0, y: 0, add: false });
+  const done = (k, w, h) => { g.generateTexture(k, Math.ceil(w), Math.ceil(h)); g.clear(); };
+  limb(g, 4, 4, D.uaw, D.uah); done('uarm', D.uaw + 8, D.uah + 8);
+  const gr = 13, lw = 2 * gr + 10, lp = gr + 3, lh = D.lah + 2 * lp;
+  limb(g, (lw - D.law) / 2, lp, D.law, D.lah);
+  const gx = lw / 2, gy = lp + D.lah - 2;
+  g.fillStyle(C.ink); g.fillCircle(gx, gy, gr + 2);
+  g.fillStyle(C.red); g.fillCircle(gx, gy, gr);
+  g.fillStyle(C.redL); g.fillEllipse(gx - 4, gy - 3, gr * 0.7, gr * 0.5);
+  g.fillStyle(C.white); g.fillRect(gx - gr * 0.65, gy - gr - 1, gr * 1.3, 5);
+  g.fillStyle(C.ink); g.fillCircle(gx + gr - 2, gy - 3, 5.5); g.fillStyle(C.red); g.fillCircle(gx + gr - 2, gy - 3, 4);
+  done('larm', lw, lh);
+  const sw = 34, lgw = 2 * (sw / 2 + 6) + 8, lgp = 12, lgh = D.llh + 2 * lgp;
+  limb(g, (lgw - D.llw) / 2, lgp, D.llw, D.llh);
+  g.fillStyle(C.white); g.fillRect((lgw - D.llw) / 2, lgp + D.llh - 16, D.llw, 6);
+  g.fillStyle(C.ink); g.fillEllipse(lgw / 2 + 6, lgp + D.llh, sw + 4, 18);
+  g.fillStyle(0x30303a); g.fillEllipse(lgw / 2 + 6, lgp + D.llh - 1, sw, 14);
+  g.fillStyle(C.white); g.fillRect(lgw / 2 - 8, lgp + D.llh + 4, sw, 3);
+  done('lleg', lgw, lgh);
+
+  // hats and face extras
+  g.fillStyle(C.ink); g.fillRoundedRect(4, 2, 22, 14, 5); g.fillRoundedRect(34, 2, 22, 14, 5); g.fillRect(24, 5, 12, 3); g.fillRect(0, 4, 6, 3); g.fillRect(54, 4, 6, 3);
+  g.fillStyle(C.white, 0.5); g.fillRect(8, 5, 8, 2); g.fillRect(38, 5, 8, 2);
+  done('hat-shades', 60, 18);
+  g.fillStyle(0x4a2a14); g.fillEllipse(13, 7, 20, 10); g.fillEllipse(27, 7, 20, 10); g.fillCircle(4, 4, 3.5); g.fillCircle(36, 4, 3.5);
+  done('hat-stache', 40, 14);
+  g.fillStyle(C.ink); g.fillTriangle(20, 0, 1, 44, 39, 44);
+  g.fillStyle(0xff5fa2); g.fillTriangle(20, 4, 4, 42, 36, 42);
+  g.fillStyle(C.yellow); g.fillTriangle(14, 18, 26, 18, 20, 12); g.fillRect(9, 30, 22, 4);
+  g.fillCircle(20, 4, 5);
+  done('hat-party', 40, 44);
+  g.fillStyle(C.ink); g.fillRoundedRect(0, 36, 56, 10, 5); g.fillRect(10, 2, 36, 36);
+  g.fillStyle(0x2c2c34); g.fillRect(12, 4, 32, 32); g.fillRoundedRect(2, 38, 52, 6, 3);
+  g.fillStyle(C.red); g.fillRect(12, 26, 32, 6);
+  g.fillStyle(0x55555f); g.fillRect(15, 6, 4, 18);
+  done('hat-top', 56, 46);
+  const crown = [{ x: 3, y: 28 }, { x: 3, y: 8 }, { x: 13, y: 18 }, { x: 23, y: 3 }, { x: 33, y: 18 }, { x: 43, y: 8 }, { x: 43, y: 28 }];
+  g.lineStyle(4, C.ink); g.strokePoints(crown, true);
+  g.fillStyle(0xf2b705); g.fillPoints(crown, true);
+  g.fillStyle(0xffe58a); g.fillRect(5, 21, 36, 3);
+  g.fillStyle(C.red); g.fillCircle(23, 23, 3); g.fillStyle(0x2b6cff); g.fillCircle(12, 23, 2.5); g.fillCircle(34, 23, 2.5);
+  done('hat-crown', 46, 30);
+
+  // props and effects
+  g.fillStyle(C.ink); g.fillCircle(26, 26, 25); g.fillStyle(C.red); g.fillCircle(26, 26, 22);
+  g.fillStyle(C.redL); g.fillEllipse(20, 19, 18, 12); g.fillStyle(C.white); g.fillRect(10, 44, 32, 7);
+  done('fist', 52, 54);
+  g.fillStyle(0x8a5a2b); g.fillRect(31, 30, 8, 66);
+  g.fillStyle(C.ink); g.fillRoundedRect(1, 2, 68, 38, 8);
+  g.fillStyle(0xc9925a); g.fillRoundedRect(3, 4, 64, 34, 7);
+  g.fillStyle(0xe2b27a); g.fillRect(6, 7, 58, 6);
+  g.fillStyle(0x6b4423); g.fillRect(12, 4, 5, 34); g.fillRect(53, 4, 5, 34);
+  done('mallet', 70, 96);
+  g.fillStyle(0xff8a1e); g.fillRect(15, 72, 3, 12); g.fillRect(22, 72, 3, 12);
+  g.fillStyle(C.ink); g.fillRoundedRect(11, 14, 18, 62, 9);
+  g.fillStyle(0xffe14d); g.fillRoundedRect(13, 16, 14, 58, 7);
+  g.fillStyle(0xfff3a6); g.fillRect(15, 24, 3, 40);
+  g.fillStyle(C.red); g.fillCircle(15, 4, 4); g.fillCircle(20, 3, 4); g.fillCircle(25, 5, 3);
+  g.fillStyle(C.ink); g.fillCircle(20, 14, 11); g.fillStyle(0xffe14d); g.fillCircle(20, 14, 9);
+  g.fillStyle(0xff8a1e); g.fillTriangle(27, 11, 39, 15, 27, 19);
+  g.fillStyle(C.ink); g.fillCircle(22, 11, 2);
+  g.fillStyle(C.red); g.fillEllipse(27, 22, 5, 7);
+  done('chicken', 40, 84);
+  g.fillStyle(C.ink); g.fillCircle(20, 20, 19); g.fillStyle(0x1f3a8a); g.fillCircle(20, 20, 17);
+  g.fillStyle(0x2f5fd0); g.fillCircle(17, 17, 12); g.fillStyle(0x8fb0ff, 0.7); g.fillEllipse(13, 11, 10, 6);
+  g.fillStyle(0x0b1433); g.fillCircle(22, 9, 2.6); g.fillCircle(28, 13, 2.6); g.fillCircle(25, 19, 2.6);
+  done('ball', 40, 40);
+  g.lineStyle(3, 0x8a6a3a); g.beginPath(); g.moveTo(22, 14); g.lineTo(25, 7); g.lineTo(31, 5); g.strokePath();
+  g.fillStyle(0xffb000); g.fillCircle(32, 5, 4.5); g.fillStyle(C.yellow); g.fillCircle(32, 5, 2.5);
+  g.fillStyle(C.ink); g.fillCircle(20, 30, 16); g.fillStyle(0x2c2c34); g.fillCircle(20, 30, 14);
+  g.fillStyle(0x55555f); g.fillEllipse(15, 24, 9, 6);
+  g.fillStyle(C.ink); g.fillRect(14, 12, 12, 6); g.fillStyle(0x55555f); g.fillRect(15, 13, 10, 4);
+  done('bomb', 40, 60);
+  const star = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5 : 12; star.push({ x: 12 + Math.cos(a) * rr, y: 12 + Math.sin(a) * rr }); }
+  g.fillStyle(C.yellow); g.fillPoints(star, true); done('star', 24, 24);
+  g.fillStyle(C.white, 0.9); g.fillCircle(10, 10, 9); done('puff', 20, 20);
+  g.fillStyle(0xf3e9ff); g.fillEllipse(12, 6, 8, 12); g.fillStyle(0xd9c4f2); g.fillRect(11, 2, 2, 12); done('feather', 24, 14);
+  g.destroy();
+}
+
+/* ---------- the scene ---------- */
+class Ring extends (window.Phaser ? Phaser.Scene : Object) {
+  constructor() { super('ring') }
+  create() {
+    scene = this;
+    makeShared(this);
+    this.M = Phaser.Physics.Matter.Matter;
+    this.props = []; this.parts = []; this.joints = [];
+    this.matter.world.setBounds(0, 0, W, FLOOR, 80);
+    this.shadow = this.add.graphics().setDepth(0);
+    this.ropeG = this.add.graphics().setDepth(0.5);
+    this.boltG = this.add.graphics().setDepth(27);
+    this.stars = this.add.particles(0, 0, 'star', { speed: { min: 160, max: 380 }, lifespan: 520, scale: { start: 1, end: 0 }, rotate: { start: 0, end: 360 }, gravityY: 700, emitting: false }).setDepth(20);
+    this.puffs = this.add.particles(0, 0, 'puff', { speed: { min: 30, max: 140 }, lifespan: 420, scale: { start: 0.9, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false }).setDepth(20);
+    this.feathers = this.add.particles(0, 0, 'feather', { speed: { min: 40, max: 120 }, lifespan: 700, rotate: { min: -60, max: 60 }, alpha: { start: 1, end: 0 }, gravityY: 120, emitting: false }).setDepth(20);
+    this.pc = this.matter.add.pointerConstraint({ stiffness: 0.18, damping: 0.1, length: 0 });
+    this.pc.active = tool === 'grab';
+
+    this.bubbleG = this.add.graphics();
+    this.bubbleT = this.add.text(0, 0, '', { fontFamily: 'Rubik, system-ui, sans-serif', fontSize: '17px', fontStyle: '600', color: '#1d1012' }).setOrigin(0.5);
+    this.bubble = this.add.container(0, 0, [this.bubbleG, this.bubbleT]).setDepth(28).setVisible(false);
+    this.sayUntil = 0; this.nextTaunt = this.time.now + 4000;
+
+    this.applyArena(true);
+    this.build();
+
+    this.input.on('pointerdown', ptr => {
+      const x = ptr.worldX, y = ptr.worldY;
+      if (tool === 'grab') return;
+      const fn = { ball: 'throwBall', bomb: 'dropBomb', tickle: 'tickle', zap: 'zap' }[tool] || 'hit';
+      this[fn](x, y);
+    });
+    this.matter.world.on('collisionstart', ev => {
+      const now = this.time.now;
+      for (const pr of ev.pairs) {
+        const a = pr.bodyA, b = pr.bodyB, part = this.set.has(a) ? a : this.set.has(b) ? b : null;
+        if (!part) continue;
+        const other = part === a ? b : a;
+        const sp = pr.collision.supports && pr.collision.supports[0] || part.position;
+        if (other.isBall) {
+          const rel = Math.hypot(other.velocity.x - part.velocity.x, other.velocity.y - part.velocity.y);
+          if (rel < 6 || now - (other.lastHitAt || 0) < 400) continue;
+          other.lastHitAt = now;
+          this.landed(sp.x, sp.y, T.ball, Math.min(12, rel * 0.6), part);
+          continue;
+        }
+        if (!other.isStatic || part.speed < 12 || now - (this.lastSlam || 0) < 250) continue;
+        this.lastSlam = now;
+        st.stats.slams++;
+        this.score(now); addCoins(2); this.damage(6);
+        this.pop(sp.x, Math.min(sp.y, FLOOR - 20), 'SLAM!', '#ffffff');
+        this.stars.explode(10, sp.x, Math.min(sp.y, FLOOR - 10));
+        SFX.thump(20); bump(6);
+      }
+    });
+    applyPause();
+    onSceneReady();
+  }
+
+  tex(base) { return KITTED.has(base) ? base + '-' + st.kit : base; }
+
+  build() {
+    if (!this.textures.exists('torso-' + st.kit)) makeKit(this, KIT[st.kit]);
+    const M = this.matter, grp = M.world.nextGroup(true), cx = W / 2, hy = 175;
+    const base = { collisionFilter: { group: grp }, frictionAir: 0.018, friction: 0.6, restitution: 0.3, density: 0.0018 };
+    const part = (key, x, y, shape, depth, extra) => { const im = M.add.image(x, y, this.tex(key), null, Object.assign({}, base, { shape }, extra || {})).setDepth(depth); im.base = key; return im; };
+    const rect = (w, h) => ({ type: 'rectangle', width: w, height: h });
+    const join = (a, b, pa, pb) => M.add.constraint(a.body, b.body, 0, 0.9, { pointA: pa, pointB: pb, damping: 0.05 });
+
+    this.head = part('h0', cx, hy, { type: 'circle', radius: D.hr }, 4, { density: 0.0015 });
+    const ty = hy + 24 * S + 40 * S;
+    this.torso = part('torso', cx, ty, rect(D.tw, D.th), 3, { chamfer: { radius: 10 }, density: 0.0022 });
+    this.parts = [this.head, this.torso];
+    this.joints = [join(this.head, this.torso, { x: 0, y: 24 * S }, { x: 0, y: -40 * S })];
+    [-1, 1].forEach(s => {
+      const sx = cx + s * 30 * S, sy = ty - 32 * S, armDepth = s < 0 ? 1 : 5;
+      const ua = part('uarm', sx, sy + 18 * S, rect(D.uaw, D.uah), armDepth);
+      const la = part('larm', sx, sy + 36 * S + 17 * S, rect(D.law, D.lah), armDepth);
+      const hx = cx + s * 12 * S, hpy = ty + 38 * S;
+      const ul = part('uleg', hx, hpy + 20 * S, rect(D.ulw, D.ulh), 2);
+      const ll = part('lleg', hx, hpy + 60 * S, rect(D.llw, D.llh), 2);
+      this.parts.push(ua, la, ul, ll);
+      this.joints.push(
+        join(this.torso, ua, { x: s * 30 * S, y: -32 * S }, { x: 0, y: -18 * S }),
+        join(ua, la, { x: 0, y: 18 * S }, { x: 0, y: -17 * S }),
+        join(this.torso, ul, { x: s * 12 * S, y: 38 * S }, { x: 0, y: -20 * S }),
+        join(ul, ll, { x: 0, y: 20 * S }, { x: 0, y: -20 * S })
+      );
+    });
+    this.set = new Set(this.parts.map(p => p.body));
+    this.ropeLen = hy - D.hr - ANCHOR.y;
+    this.rope = M.add.worldConstraint(this.head.body, this.ropeLen, 0.5, { pointA: { x: ANCHOR.x, y: ANCHOR.y }, pointB: { x: 0, y: -D.hr }, damping: 0.05 });
+    this.cutAt = 0; this.faceUntil = 0; this.ko = false; this.hatOff = false;
+    this.applyHat();
+    this.hp = maxHp(); hudHp();
+    renderCut();
+  }
+
+  applyKit() {
+    if (!this.textures.exists('torso-' + st.kit)) makeKit(this, KIT[st.kit]);
+    this.parts.forEach(p => { if (KITTED.has(p.base)) p.setTexture(this.tex(p.base)); });
+  }
+
+  applyHat() {
+    if (this.hatImg) { this.hatImg.destroy(); this.hatImg = null; }
+    if (st.hat !== 'none' && !this.hatOff) this.hatImg = this.add.image(0, 0, 'hat-' + st.hat).setDepth(4.5);
+  }
+
+  applyArena(quiet) {
+    const a = ARENA[st.arena];
+    this.grav = a.g;
+    this.matter.world.setGravity(0, a.g);
+    if (!quiet && this.parts.length && LINES[a.id]) this.say(pick(LINES[a.id]), 1800);
+  }
+
+  clearProps() {
+    this.props.forEach(p => { if (p.ev) p.ev.remove(); if (p.img.active) p.img.destroy(); });
+    this.props = [];
+  }
+
+  reset() {
+    if (this.koTimer) { this.koTimer.remove(); this.koTimer = null; }
+    this.matter.world.engine.timing.timeScale = 1;
+    if (this.pc.stopDrag) this.pc.stopDrag();
+    this.parts.forEach(p => p.destroy());
+    this.joints.forEach(c => this.matter.world.removeConstraint(c));
+    if (this.rope) this.matter.world.removeConstraint(this.rope);
+    this.clearProps();
+    this.boltG.clear();
+    this.build();
+  }
+
+  cut() {
+    if (!this.rope) { this.reset(); return; }
+    this.matter.world.removeConstraint(this.rope);
+    this.rope = null; this.cutAt = this.time.now;
+    SFX.snip(); renderCut();
+  }
+
+  headTop() {
+    const b = this.head.body, a = b.angle;
+    return { x: b.position.x + D.hr * Math.sin(a), y: b.position.y - D.hr * Math.cos(a) };
+  }
+
+  face(key, ms) {
+    if (this.ko && key !== 'h2') return;
+    this.head.base = key; this.head.setTexture(this.tex(key)); this.faceUntil = this.time.now + ms;
+  }
+
+  say(text, ms) {
+    const t = this.bubbleT.setText(text);
+    this.bubbleW = t.width + 24; this.bubbleH = t.height + 14;
+    this.drawBubble(false);
+    this.bubble.setVisible(true).setAlpha(1);
+    this.sayUntil = this.time.now + (ms || 1800);
+  }
+
+  // (0,0) is the tail tip: above his head, or beside it when there is no room above
+  drawBubble(side) {
+    const g = this.bubbleG, t = this.bubbleT, w = this.bubbleW, h = this.bubbleH;
+    g.clear();
+    if (side) {
+      g.fillStyle(0x1d1012, 0.35); g.fillRoundedRect(16, -h / 2 + 3, w, h, 12);
+      g.fillStyle(0xfff4e2); g.fillRoundedRect(14, -h / 2, w, h, 12);
+      g.fillTriangle(0, 0, 16, -8, 16, 8);
+      t.setPosition(14 + w / 2, 0);
+    } else {
+      g.fillStyle(0x1d1012, 0.35); g.fillRoundedRect(-w / 2 + 2, -h - 7, w, h, 12);
+      g.fillStyle(0xfff4e2); g.fillRoundedRect(-w / 2, -h - 10, w, h, 12);
+      g.fillTriangle(-8, -12, 8, -12, 0, 0);
+      t.setPosition(0, -10 - h / 2);
+    }
+    this.bubbleSide = side;
+  }
+
+  score(now) {
+    st.hits++; st.stats.total++;
+    combo = now - lastHit < 900 ? combo + 1 : 1;
+    lastHit = now;
+    if (combo > st.best) st.best = combo;
+    markDirty(); hud();
+  }
+
+  damage(n) {
+    if (this.ko || !(n > 0)) return;
+    const was = this.hp / maxHp();
+    this.hp = Math.max(0, this.hp - n); hudHp();
+    if (this.hp === 0) return this.knockout();
+    if (was >= 0.3 && this.hp / maxHp() < 0.3) this.say(pick(LINES.low), 2000);
+  }
+
+  knockout() {
+    this.ko = true; this.face('h2', 1e9);
+    if (this.rope) { this.matter.world.removeConstraint(this.rope); this.rope = null; this.cutAt = this.time.now; renderCut(); }
+    if (this.hatImg && HAT[st.hat].fly) {
+      const hd = HAT[st.hat], hat = this.matter.add.image(this.hatImg.x, this.hatImg.y, 'hat-' + st.hat, null, { shape: { type: 'rectangle', width: hd.w * 0.8, height: hd.h * 0.7 }, density: 0.001, restitution: 0.4 }).setDepth(6).setRotation(this.hatImg.rotation);
+      this.M.Body.setVelocity(hat.body, { x: (Math.random() - 0.5) * 8, y: -10 });
+      this.M.Body.setAngularVelocity(hat.body, 0.25);
+      this.hatImg.destroy(); this.hatImg = null; this.hatOff = true;
+      this.addProp(hat, 6000);
+    }
+    const eng = this.matter.world.engine;
+    eng.timing.timeScale = 0.3;
+    this.time.delayedCall(1100, () => { eng.timing.timeScale = 1; });
+    SFX.bell(); bump(12);
+    st.stats.kos++; if (st.arena === 'moon') st.stats.moonKos++;
+    const bonus = 15 * st.round, firstKo = st.stats.kos === 1;
+    addCoins(bonus);
+    message('level_completed', { level: String(st.round) });
+    this.banner('K.O.!', `+${bonus} coins`);
+    this.bubble.setVisible(false);
+    this.koTimer = this.time.delayedCall(3000, () => {
+      this.koTimer = null;
+      st.round++; persist();
+      // A natural break between rounds; the first K.O. stays ad-free while the player is learning.
+      if (!firstKo) interstitial();
+      this.reset(); hud(); SFX.round();
+      this.banner('Round ' + st.round, 'More stuffing this time');
+      message('level_started', { level: String(st.round) });
+      this.time.delayedCall(900, () => this.say(pick(LINES.back), 2000));
+    });
+  }
+
+  banner(big, small) {
+    const a = this.add.text(W / 2, H / 2 - 40, big, { fontFamily: '"Bowlby One", Impact, sans-serif', fontSize: '96px', color: '#ffd23f', stroke: '#1d1012', strokeThickness: 12 }).setOrigin(0.5).setDepth(40).setScale(2).setAlpha(0);
+    const b = this.add.text(W / 2, H / 2 + 30, small, { fontFamily: 'Rubik, system-ui, sans-serif', fontSize: '24px', fontStyle: '700', color: '#ffffff', stroke: '#1d1012', strokeThickness: 6 }).setOrigin(0.5).setDepth(40).setAlpha(0);
+    this.tweens.add({ targets: a, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: b, alpha: 1, duration: 260, delay: 150 });
+    this.tweens.add({ targets: [a, b], alpha: 0, duration: 400, delay: 1700, onComplete: () => { a.destroy(); b.destroy(); } });
+  }
+
+  pop(x, y, word, color, size) {
+    const t = this.add.text(x, y, word, { fontFamily: '"Bowlby One", Impact, sans-serif', fontSize: (size || 34) + 'px', color: color || '#ffd23f', stroke: '#1d1012', strokeThickness: 7 })
+      .setOrigin(0.5).setDepth(30).setAngle(Phaser.Math.Between(-14, 14));
+    this.tweens.add({ targets: t, y: y - 60, alpha: 0, scale: 1.25, duration: 650, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+  }
+
+  landed(x, y, t, dmg, body) {
+    const now = this.time.now;
+    this.score(now); addCoins(t.coin); this.damage(dmg);
+    if (body === this.head.body) this.face('h1', 550);
+    if (combo >= 10) this.face('h2', 1400);
+    this.pop(x, y - 20, pick(t.words));
+    this.stars.explode({ jab: 6, chicken: 8, hay: 10 }[t.id] || 16, x, y);
+    if (t.id === 'chicken') SFX.squeak(); else if (t.id !== 'bomb' && t.id !== 'zap') SFX.thump(t.power || 20);
+    if (t.shake) bump(t.shake);
+    if (!this.ko && Math.random() < 0.18 && now > this.sayUntil) {
+      const extra = LINES[t.id], pool = extra && Math.random() < 0.5 ? extra : body === this.head.body && Math.random() < 0.5 ? LINES.face : LINES.ouch;
+      this.say(pick(pool), 1200);
+    }
+  }
+
+  push(b, x, y, k, lift) {
+    let dx = b.position.x - x, dy = b.position.y - y, len = Math.hypot(dx, dy);
+    if (len < 5) { dx = x < W / 2 ? 1 : -1; dy = 0; len = 1; }
+    dx /= len; dy = dy / len - (lift || 0.35); len = Math.hypot(dx, dy); dx /= len; dy /= len;
+    this.M.Body.setVelocity(b, { x: b.velocity.x + dx * k, y: b.velocity.y + dy * k });
+    this.M.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.4);
+  }
+
+  near(x, y, r) {
+    const all = this.parts.map(p => p.body), at = this.matter.intersectPoint(x, y, all);
+    return r ? all.filter(b => at.includes(b) || Phaser.Math.Distance.Between(x, y, b.position.x, b.position.y) < r) : at;
+  }
+
+  hit(x, y) {
+    const t = T[tool], bodies = this.near(x, y, t.area);
+    this.swing(x, y);
+    if (!bodies.length) { this.puffs.explode(6, x, y); SFX.whiff(); return; }
+    bodies.forEach((b, i) => this.push(b, x, y, t.power * (i === 0 ? 1 : 0.6)));
+    const tb = this.torso.body;
+    this.M.Body.setVelocity(tb, { x: tb.velocity.x + Math.sign(tb.position.x - x || 1) * t.power * 0.25, y: tb.velocity.y - t.power * 0.1 });
+    this.landed(x, y, t, t.dmg, bodies[0]);
+  }
+
+  tickle(x, y) {
+    this.feathers.explode(5, x, y);
+    if (!this.near(x, y, 120).length) { SFX.whiff(); return; }
+    this.parts.forEach(p => this.M.Body.setVelocity(p.body, { x: p.body.velocity.x + (Math.random() - 0.5) * 6, y: p.body.velocity.y - Math.random() * 3 }));
+    if (this.ko) return;
+    st.stats.laughs++; markDirty(); hud();
+    this.face('h3', 900); SFX.giggle();
+    this.pop(x, y - 16, pick(['hee!', 'hah!', 'tee hee!']), '#ffb3d1', 24);
+    if (this.time.now > this.sayUntil - 600) this.say(pick(LINES.giggle), 1000);
+  }
+
+  zap(x, y) {
+    const g = this.boltG;
+    let n = 0;
+    const draw = () => {
+      g.clear(); if (n++ >= 3) return;
+      const x0 = x + Phaser.Math.Between(-90, 90), pts = [{ x: x0, y: -10 }];
+      for (let i = 1; i <= 10; i++) { const u = i / 10; pts.push({ x: x0 + (x - x0) * u + (i < 10 ? Phaser.Math.Between(-22, 22) : 0), y: -10 + (y + 10) * u }); }
+      g.lineStyle(10, 0x7fb8ff, 0.45); g.strokePoints(pts);
+      g.lineStyle(3, 0xffffff); g.strokePoints(pts);
+    };
+    draw(); this.time.addEvent({ delay: 70, repeat: 3, callback: draw });
+    if (!still.matches) {
+      const f = this.add.rectangle(W / 2, H / 2, W, H, 0xdbeaff, 0.3).setDepth(35);
+      this.tweens.add({ targets: f, alpha: 0, duration: 220, onComplete: () => f.destroy() });
+    }
+    SFX.zap();
+    const hits = this.near(x, y, 60);
+    if (!hits.length) { this.puffs.explode(8, x, y); this.pop(x, y - 20, 'ZAP!', '#bfe0ff', 26); return; }
+    const parts = this.parts;
+    let k = 0;
+    this.time.addEvent({ delay: 50, repeat: 7, callback: () => {
+      k++;
+      parts.forEach(p => {
+        if (!p.active) return;
+        k === 8 ? p.setTint(0x6a625a) : k % 2 ? p.setTintFill(0xffffff) : p.setTint(0x8fc0ff);
+        this.M.Body.setVelocity(p.body, { x: p.body.velocity.x + (Math.random() - 0.5) * 7, y: p.body.velocity.y + (Math.random() - 0.5) * 7 });
+      });
+    } });
+    this.time.delayedCall(1900, () => parts.forEach(p => p.active && p.clearTint()));
+    this.landed(x, y, T.zap, T.zap.dmg, hits[0]);
+    this.face('h2', 1200);
+  }
+
+  throwBall(x, y) {
+    const left = x > W / 2, sx = left ? 60 : W - 60, sy = Phaser.Math.Clamp(y - 80, 50, 360), n = 14;
+    const img = this.matter.add.image(sx, sy, 'ball', null, { shape: { type: 'circle', radius: 18 }, density: 0.012, restitution: 0.45, friction: 0.3, frictionAir: 0.004 }).setDepth(6);
+    img.body.isBall = true;
+    const vx = Phaser.Math.Clamp((x - sx) / n, -45, 45), vy = (y - sy) / n - 0.5 * 0.278 * this.grav * n;
+    this.M.Body.setVelocity(img.body, { x: vx, y: vy });
+    this.M.Body.setAngularVelocity(img.body, left ? 0.3 : -0.3);
+    this.puffs.explode(5, sx, sy); SFX.whiff();
+    this.addProp(img, 5000);
+  }
+
+  dropBomb(x, y) {
+    if (this.props.filter(p => p.bomb).length >= 3) { toast('Three bombs at a time.'); return; }
+    const img = this.matter.add.image(x, y, 'bomb', null, { shape: { type: 'circle', radius: 15 }, density: 0.004, restitution: 0.3, frictionAir: 0.01 }).setDepth(6);
+    let on = false;
+    const ev = this.time.addEvent({ delay: 110, loop: true, callback: () => { on = !on; on ? img.setTintFill(0xffffff) : img.clearTint(); } });
+    const p = { img, ev, bomb: true };
+    this.props.push(p);
+    SFX.drop();
+    this.time.delayedCall(950, () => this.explode(p));
+  }
+
+  explode(p) {
+    if (!p.img.active) return;
+    const { x, y } = p.img.body.position;
+    p.ev.remove(); p.img.destroy();
+    this.props = this.props.filter(q => q !== p);
+    const R = 190, t = T.bomb;
+    let closest = null, dmin = Infinity;
+    for (const part of this.parts) {
+      const b = part.body, d = Phaser.Math.Distance.Between(x, y, b.position.x, b.position.y);
+      if (d < R) this.push(b, x, y, 30 * (1 - d / R) + 4, 0.5);
+      if (d < dmin) { dmin = d; closest = b; }
+    }
+    for (const q of this.props) {
+      const b = q.img.body, d = Phaser.Math.Distance.Between(x, y, b.position.x, b.position.y);
+      if (d < R) this.push(b, x, y, 25 * (1 - d / R), 0.5);
+    }
+    const flash = this.add.circle(x, y, 22, 0xfff3c4).setDepth(26);
+    this.tweens.add({ targets: flash, scale: 8, alpha: 0, duration: 300, ease: 'Cubic.easeOut', onComplete: () => flash.destroy() });
+    this.puffs.explode(22, x, y);
+    SFX.boom(); bump(t.shake);
+    if (dmin < R) this.landed(x, y, t, t.dmg * (1 - dmin / R) + 6, closest);
+    else this.pop(x, y - 20, 'BOOM!', '#ffffff');
+  }
+
+  addProp(img, life) {
+    const p = { img };
+    this.props.push(p);
+    while (this.props.filter(q => !q.bomb).length > 6) { const old = this.props.find(q => !q.bomb); old.img.destroy(); this.props = this.props.filter(q => q !== old); }
+    this.time.delayedCall(life, () => {
+      if (!img.active) return;
+      this.tweens.add({ targets: img, alpha: 0, duration: 300, onComplete: () => { if (img.active) img.destroy(); this.props = this.props.filter(q => q !== p); } });
+    });
+  }
+
+  swing(x, y) {
+    if (tool === 'mallet' || tool === 'chicken') {
+      const chick = tool === 'chicken', m = this.add.image(x, y + (chick ? 70 : 75), tool).setOrigin(0.5, 1).setDepth(25).setAngle(70);
+      this.tweens.add({ targets: m, angle: chick ? -10 : -4, duration: chick ? 110 : 90, ease: 'Quad.easeIn', onComplete: () =>
+        this.tweens.add({ targets: m, alpha: 0, duration: 220, onComplete: () => m.destroy() }) });
+    } else {
+      const big = tool === 'hay', f = this.add.image(x, y, 'fist').setDepth(25).setScale(big ? 0.7 : 0.45).setAngle(big ? -30 : 0);
+      this.tweens.add({ targets: f, scale: big ? 1.3 : 0.9, angle: 0, alpha: 0, duration: big ? 220 : 160, ease: 'Quad.easeOut', onComplete: () => f.destroy() });
+    }
+  }
+
+  update(time) {
+    const B = this.M.Body;
+    for (const p of this.parts) {
+      const b = p.body, s = b.speed;
+      if (s > 38) B.setVelocity(b, { x: b.velocity.x * 38 / s, y: b.velocity.y * 38 / s });
+      if (Math.abs(b.angularVelocity) > 0.6) B.setAngularVelocity(b, Math.sign(b.angularVelocity) * 0.6);
+    }
+    if (this.faceUntil && time > this.faceUntil) { this.head.base = 'h0'; this.head.setTexture(this.tex('h0')); this.faceUntil = 0; }
+    if (combo && time - lastHit > 900) { combo = 0; hud(); }
+
+    const g = this.ropeG; g.clear(); g.lineStyle(4, 0xd9c9a3);
+    if (this.rope) {
+      const t = this.headTop(), d = Phaser.Math.Distance.Between(ANCHOR.x, ANCHOR.y, t.x, t.y);
+      this.rope.stiffness = d > this.ropeLen ? 0.5 : 0.00001;
+      const sag = Math.max(0, this.ropeLen - d) * 0.6, pts = [];
+      for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push({ x: ANCHOR.x + (t.x - ANCHOR.x) * u, y: ANCHOR.y + (t.y - ANCHOR.y) * u + Math.sin(u * Math.PI) * sag }); }
+      g.strokePoints(pts);
+    } else {
+      const sway = Math.sin(time / 260) * Math.max(0, 18 - (time - this.cutAt) / 120);
+      g.lineBetween(ANCHOR.x, ANCHOR.y, ANCHOR.x + sway, ANCHOR.y + 34);
+    }
+
+    const tb = this.torso.body, hgt = Math.max(0, FLOOR - tb.position.y), w = Phaser.Math.Clamp(120 - hgt * 0.25, 40, 120);
+    this.shadow.clear(); this.shadow.fillStyle(0x000000, Phaser.Math.Clamp(0.35 - hgt * 0.0007, 0.08, 0.35));
+    this.shadow.fillEllipse(tb.position.x, FLOOR - 4, w, w * 0.18);
+
+    if (this.hatImg) {
+      const b = this.head.body, a = b.angle, off = HAT[st.hat].off;
+      this.hatImg.setPosition(b.position.x - off * Math.sin(a), b.position.y + off * Math.cos(a)).setRotation(a);
+    }
+    if (this.bubble.visible) {
+      if (time > this.sayUntil) this.bubble.setVisible(false);
+      else {
+        const h = this.headTop(), hw = this.bubbleW / 2, lift = this.hatImg && HAT[st.hat].fly ? 44 : 6;
+        const side = h.y - lift - this.bubbleH < 130;
+        if (side !== this.bubbleSide) this.drawBubble(side);
+        if (side) {
+          const c = this.head.body.position;
+          this.bubble.setPosition(Phaser.Math.Clamp(c.x + D.hr + 8, 8, W - this.bubbleW - 22), Phaser.Math.Clamp(c.y, 140, H - 60));
+        } else {
+          this.bubble.setPosition(Phaser.Math.Clamp(h.x, hw + 8, W - hw - 8), h.y - lift);
+        }
+      }
+    }
+    if (!this.ko && time - lastHit > 5000 && time > this.nextTaunt) {
+      this.nextTaunt = time + 8000;
+      this.say(pick(LINES.idle), 2200);
+    }
+  }
+}
+
+/* ---------- layout: the ring is a 16:10 box that fits the free space; scenery fills the rest ---------- */
+function layout() {
+  const vw = innerWidth, vh = innerHeight, wide = vw / vh >= 1.75;
+  stage.classList.toggle('wide', wide);
+  const bs = wide ? clamp(Math.floor((vh - 24) / 9.8), 34, 58) : clamp(Math.floor((vw - 28) / 10), 34, 56);
+  stage.style.setProperty('--bs', bs + 'px');
+  let L = 0, R = vw, Tp = 0, B = vh;
+  if (wide) { L = $('tools').getBoundingClientRect().right; R = $('acts').getBoundingClientRect().left; }
+  else B = $('bar').getBoundingClientRect().top;
+  const fw = R - L, fh = B - Tp;
+  let w = fw, h = fw / 1.6;
+  if (h > fh) { h = fh; w = h * 1.6; }
+  w = Math.floor(w); h = Math.floor(h);
+  Object.assign(field.style, { left: Math.round(L + (fw - w) / 2) + 'px', top: Math.round(Tp + (fh - h) / 2) + 'px', width: w + 'px', height: h + 'px' });
+  stage.style.setProperty('--k', Math.min(1, w / 760).toFixed(3));
+  stage.classList.toggle('narrow', w < 560);
+  // A phone held upright gets a small ring: suggest turning it.
+  $('hint').hidden = !(vh > vw && matchMedia('(pointer: coarse)').matches && Tp + (fh - h) / 2 > 40);
+  if (game) game.scale.refresh();
+  placeCoach();
+}
+addEventListener('resize', layout);
+if (window.visualViewport) visualViewport.addEventListener('resize', layout);
+
+/* ---------- page wiring ---------- */
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+let achCache = '';
+function checkAch() {
+  for (const a of ACH) {
+    if (st.done.includes(a.id) || a.val() < a.goal) continue;
+    st.done.push(a.id); st.coins += a.reward; persist();
+    toast(`Challenge done: ${a.name} (+${a.reward} coins)`); SFX.ching();
+  }
+}
+function renderAch() {
+  const html = ACH.map(a => {
+    const v = Math.min(a.goal, a.val()), done = st.done.includes(a.id);
+    return `<li class="${done ? 'done' : ''}"><div>${a.name}<small>${done ? 'Done' : `${v} of ${a.goal}`}</small></div><b>+${a.reward}</b><i style="--p:${Math.round(100 * v / a.goal)}%"></i></li>`;
+  }).join('');
+  if (html !== achCache) { $('ach').innerHTML = html; achCache = html; }
+}
+const shopItems = () => [...KITS.map(k => ['kit', k]), ...HATS.map(h => ['hat', h]), ...ARENAS.map(a => ['arena', a])];
+function hud() {
+  checkAch();
+  $('hits').textContent = st.hits;
+  $('best').textContent = st.best;
+  $('coins').textContent = $('coins2').textContent = st.coins;
+  $('comboN').textContent = '×' + combo;
+  $('combo').classList.toggle('on', combo >= 2);
+  document.querySelectorAll('button.locked').forEach(b => b.classList.toggle('can', st.coins >= +b.dataset.cost));
+  $('shopBtn').classList.toggle('new', shopItems().some(([k, it]) => !owns(k, it) && st.coins >= it.cost));
+  renderAch();
+  tutCheck();
+}
+function hudHp() {
+  if (!scene) return;
+  const pct = Math.round(100 * scene.hp / maxHp());
+  $('hp').style.width = pct + '%';
+  $('meter').classList.toggle('low', pct < 30);
+  $('meter').setAttribute('aria-valuenow', pct);
+  $('round').textContent = 'Round ' + st.round;
+}
+function addCoins(n) { if (!n) return; st.coins += Math.round(n); markDirty(); hud(); }
+let toastT = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400);
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function bump(px) {
+  if (still.matches || !field.animate) return;
+  field.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` }, { transform: 'translate(0,0)' }], { duration: 180 });
+}
+const price = (own, cost) => own ? '' : `<small>${LOCK}${cost}</small>`;
+function renderTools() {
+  $('tools').innerHTML = TOOLS.map((t, i) => {
+    const own = st.owned.includes(t.id), label = own ? t.name : `${t.name}, costs ${t.cost} coins`;
+    return `<button class="ib${own ? '' : ' locked'}" id="t-${t.id}" data-tool="${t.id}" data-cost="${t.cost}" aria-pressed="${t.id === tool}" aria-label="${label}" title="${t.name} (${i + 1})">${t.icon}${own ? '' : `<small>${t.cost}</small>`}</button>`;
+  }).join('');
+}
+const ICON_SCISSORS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/></svg>';
+const ICON_HOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v11a4.5 4.5 0 1 1-4.5-4.5"/></svg>';
+function renderCut() {
+  const b = $('cut'), hung = !scene || !!scene.rope;
+  b.innerHTML = hung ? ICON_SCISSORS : ICON_HOOK;
+  b.setAttribute('aria-label', hung ? 'Cut the rope' : 'Hang him up again');
+  b.title = hung ? 'Cut the rope (C)' : 'Hang him up again (C)';
+}
+const SPK = '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+function renderMute() {
+  const b = $('sound');
+  b.innerHTML = `<svg viewBox="0 0 24 24">${SPK}${st.muted
+    ? '<path d="M16 9l5 6M21 9l-5 6" stroke="#ff8fab" stroke-width="2.4" stroke-linecap="round"/>'
+    : '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#63e6be" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;
+  b.setAttribute('aria-pressed', String(st.muted));
+  b.setAttribute('aria-label', st.muted ? 'Turn sound on' : 'Mute sound');
+  b.title = st.muted ? 'Sound is off' : 'Sound is on';
+}
+function renderShop() {
+  const btn = (kind, it, on, lead, body) => {
+    const own = owns(kind, it);
+    return `<button data-kind="${kind}" data-id="${it.id}" data-cost="${it.cost}" aria-pressed="${on}" class="${own ? '' : 'locked'}">${lead || ''}${body || `<span>${it.name}</span>`}${price(own, it.cost)}</button>`;
+  };
+  $('kits').innerHTML = KITS.map(k => btn('kit', k, st.kit === k.id, `<i class="sw" style="background:${hex(k.color)}"></i>`)).join('');
+  $('hats').innerHTML = HATS.map(h => btn('hat', h, st.hat === h.id)).join('');
+  $('arenas').innerHTML = ARENAS.map(a => btn('arena', a, st.arena === a.id, `<i class="pv pv-${a.id}"></i>`, `<span>${a.name}<em>${a.note}</em></span>`)).join('');
+}
+function setTool(id) {
+  tool = id; stage.dataset.tool = id;
+  document.querySelectorAll('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === id));
+  if (scene) { scene.pc.active = id === 'grab'; if (id !== 'grab' && scene.pc.stopDrag) scene.pc.stopDrag(); }
+}
+function refuse(name, cost, el) {
+  toast(`${name} costs ${cost} coins. You need ${cost - st.coins} more.`); SFX.nope();
+  el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
+}
+function choose(id) {
+  const t = T[id];
+  if (st.owned.includes(id)) { if (id !== tool) { SFX.click(); toast(t.name); } return setTool(id); }
+  if (st.coins < t.cost) return refuse(t.name, t.cost, $('t-' + id));
+  st.coins -= t.cost; st.owned.push(id); persist();
+  tool = id; renderTools(); setTool(id); $('t-' + id).focus();
+  toast(`${t.name} unlocked!`); SFX.ching(); hud();
+}
+function useItem(kind, id, el) {
+  const it = { kit: KIT, hat: HAT, arena: ARENA }[kind][id];
+  if (!owns(kind, it)) {
+    if (st.coins < it.cost) return refuse(it.name, it.cost, el);
+    st.coins -= it.cost; st.items.push(kind + ':' + id);
+    if (kind !== 'arena') st.stats.dressed = 1;
+    toast(`${it.name} unlocked!`); SFX.ching();
+  } else SFX.click();
+  st[kind] = id; persist();
+  if (kind === 'arena') stage.dataset.arena = id;
+  if (scene) {
+    if (kind === 'kit') scene.applyKit();
+    if (kind === 'hat') scene.applyHat();
+    if (kind === 'arena') scene.applyArena();
+    if (kind !== 'arena' && !scene.ko && Math.random() < 0.6) scene.say(pick(LINES.dressed), 1500);
+  }
+  renderShop(); hud();
+  const again = document.querySelector(`[data-kind="${kind}"][data-id="${id}"]`); if (again) again.focus();
+}
+function openShop() {
+  flush(); SFX.open();
+  $('shop').hidden = false; $('closeShop').focus();
+  if (st.tut === 3) tutNext();
+}
+function closeShop() { $('shop').hidden = true; SFX.close(); $('shopBtn').focus(); }
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.tool); });
+$('shop').addEventListener('click', e => {
+  if (e.target === $('shop')) return closeShop();
+  const b = e.target.closest('button[data-kind]'); if (b) return useItem(b.dataset.kind, b.dataset.id, b);
+  const tab = e.target.closest('[data-tab]');
+  if (tab) {
+    SFX.click();
+    document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === tab));
+    document.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== tab.dataset.tab; });
+  }
+});
+$('shopBtn').addEventListener('click', openShop);
+$('closeShop').addEventListener('click', closeShop);
+$('reset').addEventListener('click', () => { if (scene) { SFX.click(); scene.reset(); } });
+$('cut').addEventListener('click', () => scene && scene.cut());
+$('sound').addEventListener('click', () => { st.muted = !st.muted; persist(); renderMute(); applyAudio(); SFX.click(); });
+let wipeArmed = 0;
+$('wipe').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (Date.now() - wipeArmed > 4000) { wipeArmed = Date.now(); b.textContent = 'Tap again to clear everything'; setTimeout(() => { if (Date.now() - wipeArmed >= 4000) b.textContent = 'Clear saved progress'; }, 4100); return; }
+  wipeArmed = 0; b.textContent = 'Clear saved progress';
+  const muted = st.muted;
+  st = fresh(); st.muted = muted; st.tut = 4; combo = 0; achCache = '';
+  persist();
+  tool = 'jab'; stage.dataset.arena = 'ring';
+  renderTools(); renderShop(); setTool('jab');
+  if (scene) { scene.applyArena(true); scene.reset(); }
+  hud(); toast('Progress cleared.');
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !$('shop').hidden) return;
+  const k = e.key.toLowerCase(), n = +k;
+  if (n >= 1 && n <= TOOLS.length) choose(TOOLS[n - 1].id);
+  else if (k === 'r' && scene) scene.reset();
+  else if (k === 'c' && scene) scene.cut();
+});
+
+/* ---------- tutorial: four short pointers, shown once ---------- */
+const TUT = [
+  { text: 'Tap Lumpy to punch him!', at: 'lumpy' },
+  { text: 'Empty his stuffing meter to win a K.O.', at: 'meter' },
+  { text: 'You can afford the Haymaker. Tap it to buy it!', at: 't-hay', when: () => st.coins >= 20 },
+  { text: 'Outfits and new arenas are in the shop.', at: 'shopBtn', when: () => st.stats.kos >= 1 && !scene.ko }
+];
+let tutShownAt = 0, tutTimer = 0;
+function tutNext() { st.tut++; tutShownAt = 0; persist(); tutCheck(); }
+function tutCheck() {
+  const c = $('coach'), step = TUT[st.tut];
+  if (!step || !scene) { c.hidden = true; return; }
+  if (st.tut === 0 && st.stats.total >= 3) return tutNext();
+  if (st.tut === 2 && st.owned.includes('hay')) return tutNext();
+  const show = !step.when || step.when();
+  if (show && !tutShownAt) { tutShownAt = Date.now(); c.querySelector('span').textContent = step.text; }
+  c.hidden = !show;
+  if (show) placeCoach();
+}
+function placeCoach() {
+  const c = $('coach'), step = TUT[st.tut];
+  if (!step || c.hidden || !scene) return;
+  const sr = stage.getBoundingClientRect(), fr = field.getBoundingClientRect();
+  let r;
+  if (step.at === 'lumpy') {
+    const p = scene.torso.body.position, k = fr.width / W;
+    r = { left: fr.left + (p.x - 40) * k, right: fr.left + (p.x + 40) * k, top: fr.top + (p.y - 60) * k, bottom: fr.top + (p.y + 60) * k };
+  } else r = $(step.at).getBoundingClientRect();
+  const cw = c.offsetWidth, ch = c.offsetHeight, gap = 6;
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  let dir, x, y;
+  if (step.at === 'meter') dir = 'up';
+  else if (stage.classList.contains('wide') && step.at !== 'lumpy') dir = cx < sr.width / 2 ? 'right' : 'left';
+  else if (step.at === 'lumpy') dir = 'right';
+  else dir = 'down';
+  if (dir === 'right') { x = r.right + gap; y = cy - ch / 2; }
+  if (dir === 'left') { x = r.left - gap - cw; y = cy - ch / 2; }
+  if (dir === 'up') { x = cx - cw / 2; y = r.bottom + gap; }
+  if (dir === 'down') { x = cx - cw / 2; y = r.top - gap - ch; }
+  c.className = dir;
+  c.style.left = clamp(x, 4, sr.width - cw - 4) + 'px';
+  c.style.top = clamp(y, 4, sr.height - ch - 4) + 'px';
+}
+setInterval(() => {
+  if (!scene || st.tut >= TUT.length) return;
+  // the meter and shop pointers go away by themselves after a few seconds
+  if ((st.tut === 1 && tutShownAt && Date.now() - tutShownAt > 5000) || (st.tut === 3 && tutShownAt && Date.now() - tutShownAt > 7000)) tutNext();
+  else tutCheck();
+}, 250);
+
+// scenery generated once: crowd, fence, grass, stars, gantry (wider than the ring, to fill any screen)
+{
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const row = (y0, x0, x1, step, col) => { let s = ''; for (let x = x0; x < x1; x += step) {
+    const xx = x + rnd() * 8, y = y0 + rnd() * 14, r = 9 + rnd() * 4;
+    s += `<circle cx="${xx.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}"/><rect x="${(xx - r * 1.4).toFixed(1)}" y="${(y + r * 0.8).toFixed(1)}" width="${(r * 2.8).toFixed(1)}" height="200" rx="${r.toFixed(1)}" fill="${col}"/>`;
+  } return s; };
+  const flashes = Array.from({ length: 7 }, () => `<circle cx="${(rnd() * 800).toFixed(0)}" cy="${(250 + rnd() * 80).toFixed(0)}" r="2.5" fill="#fff" opacity=".8"/>`).join('');
+  $('crowd').innerHTML = row(214, -1600, 2400, 24, '#260f13') + row(258, -1600, 2400, 20.5, '#1f0c0f') + row(300, -1600, 2400, 24, '#170809') + flashes;
+  $('fence').innerHTML = '<rect x="-1600" y="322" width="4000" height="10" fill="#a66d38"/><rect x="-1600" y="372" width="4000" height="10" fill="#a66d38"/>' +
+    Array.from({ length: 100 }, (_, i) => `<path d="M${i * 40 - 1598} 410V306l17-12 17 12V410Z" fill="${i % 2 ? '#d39a5e' : '#c98b4f'}"/>`).join('');
+  $('tufts').innerHTML = Array.from({ length: 34 }, (_, i) => { const x = i * 24 + rnd() * 10, y = 500, h = 14 + rnd() * 16; return `<path d="M${x.toFixed(0)} ${y}l5 ${(-h).toFixed(0)} 4 ${(h * 0.6).toFixed(0)} 5 ${(-h * 0.9).toFixed(0)} 5 ${(h * 1.3).toFixed(0)}Z"/>`; }).join('');
+  const star = (x0, w, y0, h) => `<circle cx="${(x0 + rnd() * w).toFixed(0)}" cy="${(y0 + rnd() * h).toFixed(0)}" r="${(0.6 + rnd() * 1.4).toFixed(1)}" fill="#fff" opacity="${(0.4 + rnd() * 0.6).toFixed(2)}"/>`;
+  $('stars').innerHTML = Array.from({ length: 70 }, () => star(0, 800, 0, 370)).join('') + Array.from({ length: 520 }, () => { const s = star(-1600, 4000, -1600, 1990); return s; }).join('');
+  $('truss').innerHTML = Array.from({ length: 200 }, (_, i) => `<path d="M${i * 20 - 1600} 2L${i * 20 - 1590} 16L${i * 20 - 1580} 2" fill="none"/>`).join('');
+}
+
+/* ---------- start-up: Bridge first, then the save, then the engine and sounds, then game_ready ---------- */
+function onSceneReady() {
+  progress(100);
+  $('loading').hidden = true;
+  layout(); hud();
+  // game_ready once the first frame is drawn. Frames don't run in a hidden tab, so a timer sends it anyway.
+  const sendReady = () => {
+    if (ready) return; ready = true;
+    if (PG) try { Promise.resolve(PG.platform.sendMessage('game_ready')).catch(() => {}) } catch (e) {}
+    message('level_started', { level: String(st.round) });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(sendReady)); setTimeout(sendReady, 600);
+}
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+async function boot(raw) {
+  // Bridge storage may hand back the saved JSON already parsed, or as a string.
+  try { load(typeof raw === 'string' ? JSON.parse(raw) : raw); } catch (e) {}
+  stage.dataset.arena = st.arena;
+  document.body.classList.add('ready');
+  renderTools(); renderShop(); renderMute(); renderCut(); setTool('jab');
+  layout(); hud();
+  progress(20);
+  try { await loadScript('phaser.min.js'); } catch (e) {}
+  if (!window.Phaser) { $('loadMsg').textContent = 'The game could not load. Please reload the page.'; return; }
+  progress(55);
+  if (document.fonts) await within(Promise.all([document.fonts.load('34px "Bowlby One"'), document.fonts.load('600 17px Rubik')]).catch(() => {}), 2000);
+  progress(70);
+  await within(loadSounds(), 6000);
+  progress(90);
+  game = new Phaser.Game({
+    type: Phaser.AUTO, parent: 'game', width: W, height: H, transparent: true, banner: false,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'matter', matter: { gravity: { y: 1 }, positionIterations: 10, velocityIterations: 8, constraintIterations: 4 } },
+    scene: Ring
+  });
+}
+if (window.bridge) {
+  bridge.initialize().then(() => {
+    PG = bridge;
+    // English is the game's only language and the fallback for every other one.
+    const lang = PG.platform.language; document.documentElement.lang = 'en'; void lang;
+    PG.platform.on(PG.EVENT_NAME.PAUSE_STATE_CHANGED, p => { platformPaused = !!p; if (p) flush(); applyPause(); });
+    PG.advertisement.on(PG.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, s => { adOpen = s === 'opened'; applyPause(); });
+    // The audio event doesn't fire for the starting state, so read it once here.
+    platformAudio = PG.platform.isAudioEnabled !== false;
+    PG.platform.on(PG.EVENT_NAME.AUDIO_STATE_CHANGED, on => { platformAudio = !!on; applyAudio(); });
+    progress(10);
+    return Promise.resolve(PG.storage.get([SAVE_KEY])).catch(() => null);
+  }).then(d => boot(d && d[0]), e => { console.warn('Playgama Bridge failed, playing without saves', e); PG = null; boot(null); });
+} else boot(null);
+}
+</script>
+</body>
+</html>

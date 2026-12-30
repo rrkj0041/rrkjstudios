@@ -28,6 +28,7 @@ a.app:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60,30,120
 .t2 { background: linear-gradient(135deg,#f5b400,#e5762b); }
 .t3 { background: linear-gradient(135deg,#2fa6e8,#2b62d9); }
 .t4 { background: linear-gradient(135deg,#ff7a59,#e83f6f); }
+.t5 { background: linear-gradient(135deg,#ff5a4e,#a3141d); }
 .pill { display:inline-block; font-size:.78em; font-weight:600; padding:2px 10px; border-radius:999px; background:#efe9ff; color:var(--brand); }
 .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
 .card h2 { margin-top:0; }
