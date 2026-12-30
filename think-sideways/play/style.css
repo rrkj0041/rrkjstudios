@@ -1,0 +1,48 @@
+@font-face {
+  font-family: "Rubik TS";
+  src: url("fonts/rubik-latin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff1d6;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Stand-in ad, only in the YouTube build when it is opened outside YouTube */
+#fake-ad {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, sans-serif;
+  color: #fff;
+  z-index: 10;
+}
+#fake-ad[hidden] { display: none; }
+.fake-ad-box { text-align: center; padding: 24px; border: 2px dashed #888; border-radius: 12px; max-width: 280px; }
+#fake-ad-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.fake-ad-note { font-size: 13px; opacity: 0.7; margin-bottom: 12px; }
+#fake-ad-count { font-size: 36px; font-weight: 700; }

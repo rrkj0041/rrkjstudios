@@ -11,6 +11,7 @@ Plain HTML and CSS, no build step. Hosted on GitHub Pages (branch `main`, folder
 | Nut Crown 3D | https://rrkjstudios.com/nut-crown-3d/ (privacy: `/nut-crown-3d/privacy/`) |
 | Fixwit (brain teaser, play online) | https://rrkjstudios.com/fixwit/ and https://rrkjstudios.com/fixwit/play/ (built from rrkj0041/fixwit with `npm run build`) |
 | Penwit (physics puzzle, play online) | https://rrkjstudios.com/penwit/ and https://rrkjstudios.com/penwit/play/ (built from rrkj0041/penwit with `npm run build`) |
+| Think Sideways (brain teaser, play online) | https://rrkjstudios.com/think-sideways/ and https://rrkjstudios.com/think-sideways/play/ (built from rrkj0041/think-sideways with `node tools/build.mjs`, folder `dist/web`) |
 | DocSnug | https://rrkjstudios.com/docsnug/ (privacy: `/docsnug/privacy/`) |
 | Punch the Guy (ragdoll toy, play online) | https://rrkjstudios.com/punch-the-guy/ and https://rrkjstudios.com/punch-the-guy/play/ |
 
